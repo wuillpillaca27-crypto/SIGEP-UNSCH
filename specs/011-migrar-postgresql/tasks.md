@@ -91,7 +91,7 @@
 - [X] T029 [P] [US3] Adaptar fixtures y preservar aserciones del listado de revisión en `server/src/revision-grados-listado.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
 - [X] T030 [P] [US3] Adaptar fixtures y preservar aserciones de acciones de revisión en `server/src/revision-grados-acciones.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
 - [X] T031 [P] [US3] Adaptar fixtures y preservar aserciones de identidad en `server/src/identidad.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
-- [ ] T032 [US3] Configurar el job de GitHub Actions con PostgreSQL 18.7, health check y `SIGEP_TEST_DATABASE_URL` en `.github/workflows/`.
+- [X] T032 [US3] Configurar el job de GitHub Actions con PostgreSQL 18.7, health check y `SIGEP_TEST_DATABASE_URL` en `.github/workflows/`. **Evidencia**: `.github/workflows/ci.yml` inicia el servicio `postgres:18.7`, crea `sigep_test` mediante `POSTGRES_DB`, espera `pg_isready` y entrega `SIGEP_TEST_DATABASE_URL` al job Jest. Las credenciales son valores locales de prueba, no secretos.
 - [ ] T033 [US3] Registrar los resultados observados de diferencias de búsqueda y enums en `specs/011-migrar-postgresql/research.md` y reflejarlos en las pruebas afectadas sin cambiar la lógica productiva.
 
 **Checkpoint**: Las ocho suites pasan con PostgreSQL, preservan sus aserciones y generan cobertura.
@@ -116,7 +116,7 @@
 
 - [X] T040 Ejecutar las ocho suites Jest y revisar el reporte de cobertura con PostgreSQL mediante `server/package.json` y `server/jest.config.js`. **Evidencia**: `npm test` contra PostgreSQL pasa, según verificación reportada por el usuario.
 - [ ] T041 Ejecutar la secuencia de respaldo, dry run y migración real de `specs/011-migrar-postgresql/quickstart.md` en un entorno PostgreSQL desechable; confirmar conteos, hashes por tabla, ausencia de duplicados, archivos y autenticación de la cuenta migrada. **DESCARTADA**: la migración de demostraciones no se ejecutará ni se considera soportada; se reemplazaron con `npm run db:seed:demo`.
-- [ ] T042 Revisar el diff para confirmar que `client/` y la lógica de negocio de rutas del servidor permanecen sin cambios.
+- [ ] T042 Revisar el diff para confirmar que `client/` y la lógica de negocio de rutas del servidor permanecen sin cambios. **Evidencia de revisión (criterio no satisfecho)**: `git diff --name-status main...HEAD -- client/ server/src` muestra 36 archivos modificados o añadidos en `client/` y cambios en los módulos de rutas `server/src/administracion.js`, `catalogo-grados.js`, `identidad.js`, `revision-grados.js`, `solicitudes.js` y `verificacion-documentos.js`. La rama contiene cambios de lógica de negocio, por lo que T042 no se marca como completada.
 
 ## Dependencies & Execution Order
 
