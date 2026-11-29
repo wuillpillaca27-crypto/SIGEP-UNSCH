@@ -1,6 +1,6 @@
 # Guía rápida de validación PostgreSQL
 
-Esta guía comprueba la inicialización PostgreSQL, la migración del archivo SQLite y 17 documentos, las suites de integración, el rechazo de una configuración insegura y la siembra de carga. No contiene secretos reales.
+Esta guía comprueba la inicialización PostgreSQL, la preparación de datos de demostración, las suites de integración, el rechazo de una configuración insegura y la siembra de carga. No contiene secretos reales.
 
 ## Requisitos
 
@@ -43,26 +43,19 @@ npm run db:generate
 npm start
 ```
 
-**Esperado**: las migraciones pendientes se aplican y la API inicia. Una URL ausente o que no comience por `postgresql://` produce error antes de abrir el servidor. La segunda aplicación de `db:init` no recrea ni duplica objetos. La base origen y el archivo de respaldo se conservan; la importaci?n se hace despu?s del schema y se valida mediante reconciliaci?n.
+**Esperado**: las migraciones de esquema pendientes se aplican y la API inicia. Una URL ausente o que no comience por `postgresql://` produce error antes de abrir el servidor. La segunda aplicación de `db:init` no recrea ni duplica objetos. No se importan datos desde SQLite; para preparar demostraciones locales, sigue la sección siguiente.
 
-## Migrar datos y documentos locales
+## Datos de demostración; migración SQLite no soportada
 
-El origen existente se abre exclusivamente en modo de solo lectura. El respaldo local que ya existe no se sobrescribe ni se copia; tampoco se toca la copia externa de `Documents\sigep-respaldo`. Confirmar que PostgreSQL `sigep` ya tiene el esquema inicializado y vaciar sus diez tablas de negocio antes de continuar. El dry-run aborta si encuentra una sola fila de destino.
+La base SQLite local contenía únicamente datos de demostración, reemplazados por la siembra PostgreSQL de demostración. No hay registros institucionales que importar. **No ejecutar** `server/scripts/migrar-datos.js`: se conserva intacto como herramienta parcial no soportada, no tiene un comando operativo documentado y no forma parte del procedimiento de inicialización o despliegue.
 
-```powershell
-Set-Location server
-node scripts/migrar-datos.js --origen .runtime-local/.sigep-local/grados.sqlite --origen-archivos .runtime-local/.sigep-local/documentos --dry-run
-```
-
-**Esperado para `--dry-run`**: el comando lee SQLite con `readonly=true` y `query_only`, valida conversiones, conteos y hashes deterministas, cuenta las diez tablas destino y emite el informe sin escribir en PostgreSQL ni copiar archivos. En esta etapa los hashes del destino corresponden al resumen vacío y sirven para evidenciar que no hubo carga. La tabla `usuarios` excluye `password` de ambos hashes.
+Para preparar datos locales de demostración, iniciar una base PostgreSQL local y establecer `NODE_ENV=development` y `DATABASE_URL` hacia esa base local. Desde `server/`, ejecutar:
 
 ```powershell
-node scripts/migrar-datos.js --origen .runtime-local/.sigep-local/grados.sqlite --origen-archivos .runtime-local/.sigep-local/documentos --confirmado-migra
+npm run db:seed:demo
 ```
 
-La carga real requiere ejecutar el comando solo después de escribir `confirmado, migra` en la conversación. La carpeta de subidas destino usa `SIGEP_UPLOAD_DIR` si está configurada y, en caso contrario, `server/uploads/documentos`. **Esperado**: una única transacción PostgreSQL verifica conteos y hashes antes del commit, conserva IDs, sincroniza secuencias y revierte ante cualquier discrepancia; copia los documentos disponibles y no modifica SQLite ni sus respaldos. En `rutaArchivo` queda solo el nombre. La contraseña bcrypt se compara internamente y nunca se imprime. La prueba de login se hace después, con credenciales ingresadas interactivamente, sin registrarlas.
-
-Conteos esperados: usuarios 7, programas 6, estudiantes 6, plantillas_requisito 6, solicitudes 12, validaciones_requisito 11, documentos_solicitud 17, revisiones 34, historial_estados 56 y auditoria 68. `activo`/`obligatorio` convierten 0/1 a boolean; fechas ISO 8601 con zona se importan como timestamp y se normalizan a UTC si el destino no conserva zona. La operación es idempotente: puede repetirse sin duplicar datos.
+El script solo permite PostgreSQL local con `NODE_ENV=development`. Genera contraseñas aleatorias y guarda las credenciales de demostración en `server/.sigep-local/cuentas-academicas.tsv`, archivo local ignorado por Git; no copiar ese archivo al repositorio ni usar estas cuentas en producción. Esta siembra crea o reconcilia datos de demostración y no migra ni preserva registros SQLite.
 
 ## Rechazo de URL de pruebas no segura
 
