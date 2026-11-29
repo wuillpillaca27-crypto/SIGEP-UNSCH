@@ -8,6 +8,12 @@
 
 **Entrada**: Descripción del usuario: "Pruebas de API de SIGEP en dos niveles. (1) Funcionales con Postman: colección generada desde el OpenAPI de /api-docs y versionada en el repo como JSON, con entornos local y CI, cubriendo login, catálogo de programas, creación y seguimiento de solicitudes de grado/certificación, y casos de error (400, 401, 403, 404); ejecutada con Newman en local y en GitHub Actions en cada PR. (2) Carga con k6: escenarios de humo, carga y estrés sobre los mismos endpoints con umbrales p95 < 500 ms y error < 1%; humo en cada PR y carga completa bajo demanda. Sin dependencia de cuentas de pago ni workspaces compartidos de Postman. Escribe todo en español."
 
+## Aclaraciones
+
+### Sesión 2026-11-29
+
+- P: ¿Cómo debe obtener CI las cuentas y los datos sintéticos necesarios para probar las solicitudes? → A: Usar datos efímeros por ejecución en local y CI: PostgreSQL `sigep_test` vacío por trabajo mediante `server/docker-compose.test.yml`, inicializado con `npm run db:init` y sembrado con `npm run db:seed:demo`. Un generador obtiene las cuentas de `server/.sigep-local/cuentas-academicas.tsv` y crea en tiempo de ejecución el entorno de Newman y las variables de k6; no se guardan secretos de GitHub, contraseñas fijas ni archivos de entorno generados. Destruir la base y las credenciales al terminar. Las cuentas usan dominios `.test` y DNI `990080xx`.
+
 ## Escenarios de usuario y pruebas
 
 ### Historia de usuario 1: Ejecutar flujos funcionales de API (Prioridad: P1)
@@ -68,13 +74,13 @@ Como responsable de calidad, quiero ejecutar perfiles completos de carga y estr�
 - **RF-002**: La colección DEBE cubrir inicio de sesión; consulta del catálogo de programas; creación y seguimiento de solicitudes de grado; y creación y seguimiento de solicitudes de certificación.
 - **RF-003**: La colección DEBE incluir casos que validen respuestas HTTP 400, 401, 403 y 404 en operaciones cuyo contrato documente esos resultados, con expectativas verificables y sin cambiar el comportamiento de la API para acomodar la prueba.
 - **RF-004**: La colección DEBE ofrecer configuración separada para los entornos local y de integración continua, incluyendo la URL base y las variables necesarias para identidades sintéticas.
-- **RF-005**: La colección y sus entornos versionados NO DEBEN contener contraseñas, tokens, secretos, datos personales reales ni URLs de producción. Los valores sensibles o variables del entorno de ejecución se suministrarán externamente y no se imprimirán en los reportes.
+- **RF-005**: La colección y sus entornos versionados NO DEBEN contener contraseñas, tokens, secretos, datos personales reales ni URLs de producción. El entorno de Newman y las variables de k6 con credenciales sintéticas DEBEN generarse solo en tiempo de ejecución y no deben imprimirse en reportes ni persistir tras la ejecución.
 - **RF-006**: Las pruebas funcionales DEBEN poder ejecutarse localmente con Newman sin cuenta de pago, workspace compartido ni servicio alojado de Postman.
 - **RF-007**: GitHub Actions DEBE ejecutar la colección con Newman en cada pull request y reportar el resultado como verificación requerida del flujo.
 - **RF-008**: La solución DEBE incluir perfiles k6 de humo, carga y estrés que ejerciten el mismo conjunto de endpoints funcionales definidos en RF-002 y RF-003.
 - **RF-009**: Cada perfil k6 DEBE medir latencia de solicitudes y tasa de errores y aplicar los umbrales estrictos p95 < 500 ms y tasa de errores < 1 %; el incumplimiento de cualquiera debe producir resultado fallido.
 - **RF-010**: GitHub Actions DEBE ejecutar el perfil de humo de k6 en cada pull request. Los perfiles completos de carga y estrés DEBEN poder iniciarse bajo demanda y NO DEBEN ejecutarse automáticamente en cada pull request.
-- **RF-011**: Los flujos funcionales y de carga DEBEN usar datos e identidades sintéticos en un entorno aislado, con preparación reproducible que evite modificar datos institucionales o productivos.
+- **RF-011**: Los flujos funcionales y de carga DEBEN usar datos e identidades sintéticos en una base PostgreSQL `sigep_test` aislada, vacía al inicio de cada ejecución y eliminada al terminar. La misma preparación reproducible DEBE estar disponible en local y CI y no puede modificar datos institucionales o productivos.
 - **RF-012**: La ejecución DEBE exponer resultados comprensibles para revisión, incluidos los endpoints probados, estado de cada comprobación, métricas y fallos, sin revelar secretos.
 - **RF-013**: Las herramientas y servicios de prueba DEBEN ser gratuitos o de código abierto y no depender de cuentas de pago ni workspaces compartidos de Postman.
 - **RF-014**: La API y las pruebas asociadas DEBEN poder ejecutarse localmente con Docker antes de su ejecución en la nube, de acuerdo con la constitución del proyecto.
@@ -103,7 +109,9 @@ Como responsable de calidad, quiero ejecutar perfiles completos de carga y estr�
 
 - `/api-docs` ofrece la interfaz y el contrato OpenAPI cuya fuente versionada actual es `server/openapi.json`; el contrato existente define los métodos, rutas y estados observables.
 - La colección derivará del contrato las operaciones pertinentes al alcance de esta funcionalidad; no se exige incluir operaciones no relacionadas con autenticación, catálogo o solicitudes académicas.
-- La preparación del entorno podrá obtener cuentas de prueba y datos sintéticos desde variables externas, fixtures o mecanismos de sembrado locales, según se determine en el plan.
-- El entorno de integración continua será aislado y no usará credenciales institucionales, servicios externos de pago ni datos productivos.
+- `server/docker-compose.test.yml` inicia PostgreSQL para pruebas; desde `server/`, `npm run db:init` inicializa el esquema y `npm run db:seed:demo` crea identidades sintéticas y `server/.sigep-local/cuentas-academicas.tsv` con contraseñas aleatorias.
+- Un generador de entorno convierte el TSV en la configuración efímera de Newman y en variables de k6 para cada ejecución, tanto local como CI. La base y las credenciales desaparecen al terminar el trabajo.
+- Las identidades sintéticas usan dominios `.test` y DNI del rango `990080xx`; no se usan credenciales institucionales ni de producción.
+- El entorno de integración continua será aislado y no usará servicios externos de pago ni datos productivos.
 - Los umbrales son estrictos: p95 igual a 500 ms o tasa de errores igual a 1 % no los satisface.
 - La carga y el estrés se inician manualmente o por una acción explícita de flujo de trabajo; el perfil de humo es el único perfil k6 requerido por cada pull request.
