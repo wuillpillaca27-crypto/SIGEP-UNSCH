@@ -4,7 +4,9 @@
 
 **Prerequisites**: `plan.md`, `spec.md`; `research.md`, `data-model.md` y `contracts/`.
 
-**Tests**: Se incluyen tareas de pruebas porque la especificación pide adaptar y ejecutar las ocho suites Jest, validar la migración y comprobar la carga de 20.000 cuentas.
+**Pruebas**: Se incluyen tareas para adaptar y ejecutar las ocho suites Jest y comprobar la siembra de carga de 20.000 cuentas. La validación de importación de datos se descartó junto con US2.
+
+**Estados**: `[X]` completada; `[ ]` pendiente; la etiqueta **DESCARTADA** indica que la tarea no se ejecutará y no cuenta como completada ni pendiente de implementación. Decisión para US2: el origen SQLite solo contenía datos de demostración, reemplazados por `npm run db:seed:demo`; no hay registros institucionales que migrar.
 
 ## Phase 1: Setup
 
@@ -54,23 +56,23 @@
 
 ## Phase 4: User Story 2 - Trasladar la base local y sus documentos a PostgreSQL (Priority: P2)
 
-**Goal**: Importar datos y archivos del origen confirmado, con `--dry-run`, conteos reconciliados e importación repetible sin duplicados.
+**Goal**: (Descartada) No importar el conjunto de demostración del origen SQLite; fue reemplazado por `npm run db:seed:demo`.
 
-**Independent Test**: Crear primero `grados.respaldo.sqlite` y `documentos.respaldo/`; ejecutar `--dry-run` antes de la carga real y confirmar que informa conversiones, conteos y hashes sin cambios en PostgreSQL ni copias de archivos. Después, migrar y verificar conteos/hashes por tabla, ausencia de duplicados al repetir la carga, IDs y secuencias conservados, archivos copiados sin borrar originales y autenticación exitosa de una cuenta migrada cuyo hash se copió sin cambios.
+**Independent Test**: No aplica: US2 fue descartada porque SQLite solo contenía datos de demostración reemplazados por `npm run db:seed:demo`; no se ejecutará la herramienta parcial no soportada.
 
 - [X] T012 [US2] Implementar el análisis de argumentos `--origen`, `--origen-archivos` y `--dry-run` en `server/scripts/migrar-datos.js`, con rutas obligatorias en modo normal y mensajes de uso claros. **Evidencia**: `argumentos()` y prueba de rutas/confirmación/modo `--dry-run` en `server/scripts/migrar-datos.js` y `server/scripts/migrar-datos.test.js`.
-- [ ] T013 [US2] Crear antes de cualquier migración el respaldo `server/.runtime-local/.sigep-local/grados.respaldo.sqlite` del origen y la copia `server/.runtime-local/.sigep-local/documentos.respaldo/` de la carpeta de documentos; actualizar `specs/011-migrar-postgresql/quickstart.md` para que ambos respaldos precedan al dry run y a la carga real.
+- [ ] T013 [US2] Crear antes de cualquier migración el respaldo `server/.runtime-local/.sigep-local/grados.respaldo.sqlite` del origen y la copia `server/.runtime-local/.sigep-local/documentos.respaldo/` de la carpeta de documentos; actualizar `specs/011-migrar-postgresql/quickstart.md` para que ambos respaldos precedan al dry run y a la carga real. **DESCARTADA**: el origen solo contenía datos de demostración, reemplazados por `npm run db:seed:demo`; no se migrarán registros ni documentos.
 - [X] T014 [US2] Leer el origen SQLite `server/.runtime-local/.sigep-local/grados.sqlite`, convertir `activo` y `obligatorio` de 0/1 a boolean y convertir fechas ISO 8601 con zona a timestamp, normalizando a UTC cuando el destino no conserva zona, en `server/scripts/migrar-datos.js`. **Evidencia**: lectura SQLite solo lectura y conversión en `loadSqlite()`/`convertir()`; prueba de booleanos y fecha ISO con zona en `server/scripts/migrar-datos.test.js`.
-- [ ] T015 [US2] Validar e informar en `server/scripts/migrar-datos.js` los conteos esperados de `usuarios` 7, `programas` 6, `estudiantes` 6, `plantillas_requisito` 6, `solicitudes` 12, `validaciones_requisito` 11, `documentos_solicitud` 17, `revisiones` 34, `historial_estados` 56 y `auditoria` 68, además de conversiones fallidas y discrepancias. **Evidencia parcial**: `TABLAS`, `report()` e `imprimir()` muestran esperados/origen/destino y hashes, y `--dry-run` detecta discrepancias de conteo. Sin embargo, `--dry-run` no ejecuta `convertir()` y la carga real informa solo el primer error de conversión, sin enumerar las filas/campos fallidos.
-- [ ] T016 [US2] Implementar `--dry-run` en `server/scripts/migrar-datos.js` para recorrer y validar el origen y emitir el informe sin escribir en PostgreSQL ni copiar archivos; documentar y mantener esta ejecución antes de la carga real en `specs/011-migrar-postgresql/quickstart.md`. **Evidencia parcial**: el modo de solo lectura y el orden previo a la carga están en `server/scripts/migrar-datos.js` y `specs/011-migrar-postgresql/quickstart.md`; falta validar las conversiones en el dry run y probar explícitamente que no produce escrituras ni copias.
-- [ ] T017 [US2] Calcular hashes deterministas por tabla para las filas de origen y destino en `server/scripts/migrar-datos.js`, además de comparar conteos; el script debe fallar e informar tabla y diferencia si cualquier hash no coincide.
-- [ ] T018 [US2] Implementar la carga real en el orden de dependencias, conservar IDs, sincronizar secuencias con `setval`, evitar duplicados al repetirla y ejecutar la verificación de conteos y hashes por tabla antes de declarar éxito en `server/scripts/migrar-datos.js`.
-- [ ] T019 [US2] Verificar los 17 nombres en `server/.runtime-local/.sigep-local/documentos`, copiar los disponibles a la carpeta de subidas configurada sin borrar originales y guardar solo el nombre en `rutaArchivo` desde `server/scripts/migrar-datos.js`; enumerar faltantes en el informe.
-- [ ] T020 [US2] Añadir el comando `db:migrar-datos` y sus entradas en `server/package.json`.
-- [ ] T021 [US2] Añadir pruebas de respaldos, `--dry-run`, conteos, conversiones, hashes por tabla, IDs/secuencias, repetición sin duplicados y faltantes de archivos en `server/scripts/migrar-datos.test.js`.
-- [ ] T022 [US2] Agregar un caso nuevo de inicio de sesión con una cuenta de prueba migrada en `server/src/identidad.test.js`, sin modificar ni borrar los casos existentes; después de la migración real, confirmar que el hash bcrypt de PostgreSQL coincide exactamente con el hash del origen y que la autenticación funciona con la contraseña de prueba. Al ejecutar las pruebas contra PostgreSQL, no superar 10 logins por archivo.
+- [ ] T015 [US2] Validar e informar en `server/scripts/migrar-datos.js` los conteos esperados de `usuarios` 7, `programas` 6, `estudiantes` 6, `plantillas_requisito` 6, `solicitudes` 12, `validaciones_requisito` 11, `documentos_solicitud` 17, `revisiones` 34, `historial_estados` 56 y `auditoria` 68, además de conversiones fallidas y discrepancias. **DESCARTADA**: no se importarán ni reconciliarán los datos de demostración SQLite.
+- [ ] T016 [US2] Implementar `--dry-run` en `server/scripts/migrar-datos.js` para recorrer y validar el origen y emitir el informe sin escribir en PostgreSQL ni copiar archivos; documentar y mantener esta ejecución antes de la carga real en `specs/011-migrar-postgresql/quickstart.md`. **DESCARTADA**: el flujo de importación no se soportará porque el origen solo contenía demostraciones reemplazadas por `npm run db:seed:demo`.
+- [ ] T017 [US2] Calcular hashes deterministas por tabla para las filas de origen y destino en `server/scripts/migrar-datos.js`, además de comparar conteos; el script debe fallar e informar tabla y diferencia si cualquier hash no coincide. **DESCARTADA**: no se importarán los datos de demostración SQLite ni se reconciliarán con PostgreSQL.
+- [ ] T018 [US2] Implementar la carga real en el orden de dependencias, conservar IDs, sincronizar secuencias con `setval`, evitar duplicados al repetirla y ejecutar la verificación de conteos y hashes por tabla antes de declarar éxito en `server/scripts/migrar-datos.js`. **DESCARTADA**: no existe un conjunto institucional que trasladar; los datos de demostración se preparan con `npm run db:seed:demo`.
+- [ ] T019 [US2] Verificar los 17 nombres en `server/.runtime-local/.sigep-local/documentos`, copiar los disponibles a la carpeta de subidas configurada sin borrar originales y guardar solo el nombre en `rutaArchivo` desde `server/scripts/migrar-datos.js`; enumerar faltantes en el informe. **DESCARTADA**: los documentos pertenecían al conjunto de demostración y no se migrarán.
+- [ ] T020 [US2] Añadir el comando `db:migrar-datos` y sus entradas en `server/package.json`. **DESCARTADA**: la herramienta de migración de datos queda parcial y no soportada; no se publicará como comando operativo.
+- [ ] T021 [US2] Añadir pruebas de respaldos, `--dry-run`, conteos, conversiones, hashes por tabla, IDs/secuencias, repetición sin duplicados y faltantes de archivos en `server/scripts/migrar-datos.test.js`. **DESCARTADA**: no se completará ni soportará el flujo de migración del conjunto de demostración.
+- [ ] T022 [US2] Agregar un caso nuevo de inicio de sesión con una cuenta de prueba migrada en `server/src/identidad.test.js`, sin modificar ni borrar los casos existentes; después de la migración real, confirmar que el hash bcrypt de PostgreSQL coincide exactamente con el hash del origen y que la autenticación funciona con la contraseña de prueba. Al ejecutar las pruebas contra PostgreSQL, no superar 10 logins por archivo. **DESCARTADA**: no habrá cuentas migradas; las cuentas de demostración se generan con `npm run db:seed:demo`.
 
-**Checkpoint**: Respaldos previos creados; dry run completado antes de la carga real; migración repetible que falla ante diferencias de conteo o hash, con IDs, archivos y autenticación de una cuenta migrada verificados.
+**Checkpoint**: US2 descartada. No se realizará importación de los datos SQLite de demostración; `server/scripts/migrar-datos.js` permanece como herramienta parcial no soportada.
 
 ---
 
@@ -98,11 +100,11 @@
 
 ## Phase 6: User Story 4 - Operar y mantener la arquitectura documentada (Priority: P4)
 
-**Goal**: Alinear arquitectura, operación y principios del proyecto con PostgreSQL y su proceso de migración.
+**Goal**: Alinear arquitectura, operación y principios del proyecto con PostgreSQL y registrar que los datos SQLite de demostración no se migran.
 
-**Independent Test**: Revisar docs/01 a docs/04 y la constitución para confirmar coherencia sobre proveedor, migración de datos, archivos, pruebas y capacidad objetivo; ejecutar los pasos de `quickstart.md` en un entorno de desarrollo.
+**Independent Test**: Revisar docs/01 a docs/04 y la constitución para confirmar coherencia sobre proveedor, no migración de datos demostrativos, pruebas y capacidad objetivo; ejecutar los pasos de inicialización y demostración de `quickstart.md` en un entorno de desarrollo.
 
-- [ ] T039 [US4] Actualizar la guía operacional para que `specs/011-migrar-postgresql/quickstart.md` documente respaldar la base y la carpeta de documentos, ejecutar `--dry-run` y solo después la migración real, validar hashes/conteos y probar el inicio de sesión con una cuenta migrada.
+- [ ] T039 [US4] Actualizar la guía operacional para que `specs/011-migrar-postgresql/quickstart.md` documente respaldar la base y la carpeta de documentos, ejecutar `--dry-run` y solo después la migración real, validar hashes/conteos y probar el inicio de sesión con una cuenta migrada. **DESCARTADA**: no hay datos institucionales que migrar; el origen solo contenía demostraciones reemplazadas por `npm run db:seed:demo`.
 
 **Checkpoint**: Documentación del sistema y pasos operativos describen la misma arquitectura y proceso.
 
@@ -113,7 +115,7 @@
 **Purpose**: Cerrar validación global, seguridad de configuración e integridad del alcance.
 
 - [X] T040 Ejecutar las ocho suites Jest y revisar el reporte de cobertura con PostgreSQL mediante `server/package.json` y `server/jest.config.js`. **Evidencia**: `npm test` contra PostgreSQL pasa, según verificación reportada por el usuario.
-- [ ] T041 Ejecutar la secuencia de respaldo, dry run y migración real de `specs/011-migrar-postgresql/quickstart.md` en un entorno PostgreSQL desechable; confirmar conteos, hashes por tabla, ausencia de duplicados, archivos y autenticación de la cuenta migrada.
+- [ ] T041 Ejecutar la secuencia de respaldo, dry run y migración real de `specs/011-migrar-postgresql/quickstart.md` en un entorno PostgreSQL desechable; confirmar conteos, hashes por tabla, ausencia de duplicados, archivos y autenticación de la cuenta migrada. **DESCARTADA**: la migración de demostraciones no se ejecutará ni se considera soportada; se reemplazaron con `npm run db:seed:demo`.
 - [ ] T042 Revisar el diff para confirmar que `client/` y la lógica de negocio de rutas del servidor permanecen sin cambios.
 
 ## Dependencies & Execution Order
@@ -124,25 +126,25 @@
 - **Setup (Phase 1, T001)**: Depende de T034–T038; prepara las dependencias y comandos PostgreSQL.
 - **Foundational (Phase 2, T002–T007)**: Depende de T001 y T034–T038; bloquea las historias porque establece el cliente y el esquema PostgreSQL.
 - **User Story 1 (Phase 3)**: Depende de Foundational.
-- **User Story 2 (Phase 4)**: Depende de Foundational; su prueba de integración requiere una base inicializada. Puede avanzar en paralelo con US1 tras completar la fundación.
-- **User Story 3 (Phase 5)**: Depende de Foundational y del servicio PostgreSQL de prueba; puede desarrollarse en paralelo con US2.
-- **User Story 4 (Phase 6)**: T034–T038 son la precondición arquitectónica de Phase 2; T039 depende de decisiones estables de las historias 1–3 para consolidar la guía operacional.
+- **User Story 2 (Phase 4)**: Descartada; no bloquea ni condiciona las historias restantes.
+- **User Story 3 (Phase 5)**: Depende de Foundational y del servicio PostgreSQL de prueba; US2 está descartada.
+- **User Story 4 (Phase 6)**: T034–T038 son la precondición arquitectónica de Phase 2; T039 está descartada porque la guía ya registra la decisión de no migrar el conjunto de demostración.
 - **Polish (Phase 7)**: Depende de las historias que se vayan a entregar.
 
 ### User Story Dependencies
 
 - **US1 (P1)**: Independiente tras Foundational; MVP sugerido.
-- **US2 (P2)**: Independiente tras Foundational; requiere esquema ya inicializado en su validación completa.
+- **US2 (P2)**: Descartada porque el SQLite de origen solo contenía datos de demostración, reemplazados por `npm run db:seed:demo`.
 - **US3 (P3)**: Independiente tras Foundational; sus suites comparten el helper, y cada archivo usa un schema aislado.
-- **US4 (P4)**: T034–T038 preceden los cambios arquitectónicos; T039 consolida la guía operacional después de las decisiones de implementación.
+- **US4 (P4)**: T034–T038 preceden los cambios arquitectónicos; la guía operacional registra que no se migran datos de demostración y T039 queda descartada.
 
 ### Parallel Opportunities
 
 - T004 y T005 pueden avanzar en paralelo tras T001–T003 porque modifican archivos separados.
 - T009 y T011 pueden avanzar en paralelo dentro de US1; T010 depende de la definición del script T009.
 - T024–T031 pueden ejecutarse en paralelo una vez completado T023, ya que cada tarea adapta un archivo de suite distinto.
-- T034–T038 pueden ejecutarse en paralelo porque actualizan archivos y carpetas diferentes; todas deben finalizar antes de T001 y de cualquier tarea que modifique `server/`. T039 depende de las decisiones operativas consolidadas.
-- US2 y US3 pueden implementarse en paralelo una vez que la fundación PostgreSQL está lista.
+- T034–T038 pueden ejecutarse en paralelo porque actualizan archivos y carpetas diferentes; todas deben finalizar antes de T001 y de cualquier tarea que modifique `server/`.
+- US3 puede implementarse una vez que la fundación PostgreSQL está lista; US2 está descartada.
 
 ## Parallel Example: User Story 3
 
@@ -159,9 +161,9 @@ Completar primero T034–T038, luego T001 y T002–T007; después US1 para inici
 ### Incremental Delivery
 
 1. Completar US1 y validar arranque, esquema y siembra de carga.
-2. Completar US2 para incorporar origen, dry run, idempotencia y documentos.
+2. Omitir US2: el origen solo contenía datos de demostración y su migración no está soportada.
 3. Completar US3 para adaptar y ejecutar Jest en PostgreSQL.
-4. Completar T039 y Polish para cerrar la guía operacional y la evidencia; T034–T038 ya deben estar completos antes de cualquier cambio en `server/`.
+4. Cerrar Polish y la evidencia restante; T034–T038 ya deben estar completos antes de cualquier cambio en `server/`.
 
 ### Notes
 
