@@ -1,8 +1,11 @@
-﻿const { PrismaClient, Rol } = require("@prisma/client");
+const { randomBytes } = require("node:crypto");
+const { writeFileSync } = require("node:fs");
+const { PrismaClient, Rol } = require("@prisma/client");
 const { PrismaPg } = require("@prisma/adapter-pg");
 
 const TAMANO_LOTE = 1000;
 const TOTAL_DEFAULT = 20000;
+const MAXIMO_AUTENTICABLES = 200;
 
 class RollbackVerificado extends Error {
   constructor(resumen) {
@@ -42,6 +45,37 @@ function validarDestino(url) {
   }
 }
 
+// Modo k6: cuentas de estudiante que sí pueden iniciar sesión, vinculadas al programa demo de maestría.
+async function sembrarAutenticables(prisma, opciones, archivo) {
+  const bcrypt = require("bcryptjs");
+  const { facultadDemostracion } = require("../src/datos-demostracion");
+  if (opciones.count > MAXIMO_AUTENTICABLES) {
+    throw new Error(`Con SIGEP_CUENTAS_CARGA_PATH --count no puede superar ${MAXIMO_AUTENTICABLES}.`);
+  }
+  const prefijo = `sigep-load-${opciones.runId}-`;
+  const programa = await prisma.programa.findFirst({
+    where: { facultad: facultadDemostracion, tipo: "maestria", activo: true }, orderBy: { id: "asc" }, select: { id: true },
+  });
+  if (!programa) throw new Error("No existe el programa demo de maestría; ejecuta antes npm run db:seed:demo.");
+  if (await prisma.usuario.count({ where: { email: { startsWith: prefijo } } })) {
+    throw new Error("El run-id ya existe; usa otro para evitar duplicar la siembra.");
+  }
+  const filas = [];
+  for (let numero = 1; numero <= opciones.count; numero += 1) {
+    const password = randomBytes(15).toString("base64url");
+    const email = `${prefijo}${numero}@load.test`;
+    const dni = String(9100000000 + numero);
+    await prisma.usuario.create({ data: {
+      nombres: `Carga${numero}`, apellidos: "SIGEP Prueba", dni, email, rol: Rol.estudiante,
+      password: await bcrypt.hash(password, 10),
+      estudiantes: { create: [{ programaId: programa.id, codigoUniv: `K6-${opciones.runId}-${numero}` }] },
+    } });
+    filas.push([numero, email, dni, programa.id, password].join("\t"));
+  }
+  writeFileSync(archivo, "Cuenta\tCorreo\tDNI\tProgramaId\tContraseña\n" + filas.join("\n") + "\n", { mode: 0o600 });
+  return { runId: opciones.runId, requested: opciones.count, inserted: filas.length, autenticables: true };
+}
+
 async function sembrarCarga(argumentos = process.argv.slice(2)) {
   require("dotenv").config({ path: require("node:path").resolve(__dirname, "../.env"), quiet: true });
   const opciones = parsearArgumentos(argumentos);
@@ -53,6 +87,16 @@ async function sembrarCarga(argumentos = process.argv.slice(2)) {
   const databaseUrl = process.env.DATABASE_URL;
   validarDestino(databaseUrl);
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  if (process.env.SIGEP_CUENTAS_CARGA_PATH) {
+    const { resolverRutaCredenciales } = require("./rutas-corrida");
+    const archivo = resolverRutaCredenciales(process.env.SIGEP_CUENTAS_CARGA_PATH);
+    try {
+      console.log(JSON.stringify(await sembrarAutenticables(prisma, opciones, archivo)));
+    } finally {
+      await prisma.$disconnect();
+    }
+    return;
+  }
   const prefijo = `sigep-load-${opciones.runId}-`;
   let resumen;
 
@@ -128,4 +172,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parsearArgumentos, sembrarCarga, validarDestino };
+module.exports = { MAXIMO_AUTENTICABLES, parsearArgumentos, sembrarCarga, validarDestino };

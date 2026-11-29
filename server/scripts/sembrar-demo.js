@@ -1,12 +1,13 @@
 require("dotenv").config({ quiet: true });
 const { randomBytes } = require("node:crypto");
 const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
-const { resolve } = require("node:path");
+const { relative, resolve } = require("node:path");
 const bcrypt = require("bcryptjs");
 const { PrismaClient } = require("@prisma/client");
 const { PrismaPg } = require("@prisma/adapter-pg");
 const { facultadDemostracion, facultadesDemostracion } = require("../src/datos-demostracion");
 const { tipoPorPrograma } = require("../src/solicitudes");
+const { resolverRutaCredenciales } = require("./rutas-corrida");
 
 const tipos = Object.entries({
   maestria: "Maestría", doctorado: "Doctorado", segunda_especialidad: "Segunda Especialidad",
@@ -21,8 +22,11 @@ async function sembrar() {
   }
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.href }, { schema: url.searchParams.get("schema") ?? undefined }) });
   const carpeta = resolve(__dirname, "../.sigep-local");
-  const archivo = resolve(carpeta, "cuentas-academicas.tsv");
   mkdirSync(carpeta, { recursive: true });
+  // SIGEP_CUENTAS_ACADEMICAS_PATH permite una carpeta por corrida de pruebas sin pisar el TSV de desarrollo.
+  const archivo = resolverRutaCredenciales(process.env.SIGEP_CUENTAS_ACADEMICAS_PATH, {
+    base: carpeta, predeterminada: resolve(carpeta, "cuentas-academicas.tsv"),
+  });
   const previas = new Map();
   try {
     for (const linea of readFileSync(archivo, "utf8").trim().split("\n").slice(1)) {
@@ -98,7 +102,7 @@ async function sembrar() {
       return resultados;
     }, { timeout: 30000 });
     writeFileSync(archivo, "Cuenta\tRol\tDNI\tCorreo\tContraseña\n" + filas.join("\n") + "\n", { mode: 0o600 });
-    console.log("Demostraciones preparadas. Consulta server/.sigep-local/cuentas-academicas.tsv.");
+    console.log(`Demostraciones preparadas. Consulta server/${relative(resolve(__dirname, ".."), archivo).replaceAll("\\", "/")}.`);
   } finally {
     await prisma.$disconnect();
   }

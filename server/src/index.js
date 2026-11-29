@@ -14,6 +14,7 @@ const { registrarRevision } = require("./revision-grados");
 const { registrarVerificacion } = require("./verificacion-documentos");
 const { registrarAdministracion } = require("./administracion");
 const { registrarOrientacion } = require("./orientacion");
+const { registrarObservabilidad } = require("./middleware/observabilidad");
 
 const url = process.env.DATABASE_URL;
 if (!url?.startsWith("postgresql://")) {
@@ -31,6 +32,7 @@ const erroresBaseDatos = new Set([
 ]);
 
 app.disable("x-powered-by");
+registrarObservabilidad(app);
 app.use(cors({ origin: origenes }));
 app.use("/api", (req, res, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {

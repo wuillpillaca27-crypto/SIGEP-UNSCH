@@ -18,7 +18,8 @@
     { "name": "Solicitudes" },
     { "name": "Revisión de grados" },
     { "name": "Administración" },
-    { "name": "Verificación de documentos" }
+    { "name": "Verificación de documentos" },
+    { "name": "Servicio", "description": "Operaciones de observabilidad de la API." }
   ],
   "paths": {
     "/api/catalogo-grados/{tramite}": {
@@ -449,6 +450,17 @@
           "400": { "$ref": "#/components/responses/SolicitudInvalida" },
           "404": { "$ref": "#/components/responses/NoEncontrado" },
           "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": ["Servicio"],
+        "summary": "Métricas de la API en formato de exposición de Prometheus",
+        "description": "Operación de servicio: latencia por ruta, peticiones por estado y métricas del proceso Node.js. No contiene datos personales ni secretos.",
+        "responses": {
+          "200": { "description": "Métricas en formato de texto de Prometheus.", "content": { "text/plain": { "schema": { "type": "string" } } } },
+          "500": { "description": "No se pudieron generar las métricas." }
         }
       }
     }

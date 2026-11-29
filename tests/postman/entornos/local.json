@@ -1,0 +1,8 @@
+{
+  "id": "sigep-local",
+  "name": "SIGEP local",
+  "values": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:18000", "type": "default", "enabled": true }
+  ],
+  "_postman_variable_scope": "environment"
+}

@@ -12,3 +12,44 @@
       interval: 5s
       timeout: 3s
       retries: 20
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # API de pruebas. Puerto 18000 en el host para no chocar con la API de desarrollo (8000).
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgresql://sigep_test:local_test_only@postgres:5432/sigep_test
+      - NODE_ENV=development
+      - HOST=0.0.0.0
+      - PORT=8000
+      - SIGEP_DEMOSTRACION=1
+      - SIGEP_UPLOAD_DIR=/tmp/sigep-uploads
+      - SIGEP_JWT_SECRET=${SIGEP_JWT_SECRET:-}
+      # Sin valor: solo existe en el contenedor si la corrida lo define (carga=50, estrés=200).
+      - SIGEP_LOGIN_LIMITE
+    tmpfs:
+      - /tmp/sigep-uploads
+    ports:
+      - "127.0.0.1:18000:8000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
