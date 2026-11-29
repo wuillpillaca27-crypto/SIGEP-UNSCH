@@ -5,7 +5,7 @@
 //   --conservar  no destruye contenedores ni la carpeta de la corrida (para depurar)
 const { spawnSync } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
-const { rmSync } = require("node:fs");
+const { mkdirSync, rmSync } = require("node:fs");
 const { join, resolve } = require("node:path");
 
 const RAIZ = resolve(__dirname, "..");
@@ -57,7 +57,10 @@ function ejecutar(programa, argumentos, { cwd = RAIZ, env = entorno, permitirFal
   const resultado = spawnSync(programa, argumentos, {
     cwd, env, stdio: "inherit", shell: process.platform === "win32" && programa === "npm",
   });
-  if (resultado.error) throw new Error(`No se pudo ejecutar ${programa}: ${resultado.error.message}`);
+  if (resultado.error) {
+    if (permitirFallo) { console.warn(`Aviso: no se pudo ejecutar ${programa} (${resultado.error.code})`); return 1; }
+    throw new Error(`No se pudo ejecutar ${programa}: ${resultado.error.message}. ¿Está en el PATH de esta terminal?`);
+  }
   if (resultado.status !== 0 && !permitirFallo) {
     throw new Error(`${programa} ${argumentos[0]} terminó con código ${resultado.status}`);
   }
@@ -90,6 +93,8 @@ function correrK6(script, variables = []) {
 let codigo = 0;
 try {
   console.log(`Corrida ${RUN_ID} · perfil ${comando} · proyecto Compose ${PROYECTO}`);
+  // Se crea con el usuario actual: si Docker la creara al montarla, en Linux quedaría como root.
+  mkdirSync(CORRIDA, { recursive: true, mode: 0o700 });
   compose(["up", "-d", "--wait", "postgres"]);
   if (opciones.has("--instalar")) {
     ejecutar("npm", ["ci"], { cwd: SERVIDOR });
@@ -115,7 +120,11 @@ try {
     console.log(`  docker compose -p ${PROYECTO} -f server/docker-compose.test.yml down --volumes --remove-orphans`);
   } else {
     compose(["down", "--volumes", "--remove-orphans"], { permitirFallo: true });
-    rmSync(CORRIDA, { recursive: true, force: true });
+    try {
+      rmSync(CORRIDA, { recursive: true, force: true });
+    } catch (error) {
+      console.warn(`Aviso: no se pudo borrar ${CORRIDA_REL} (${error.code}). Bórrala manualmente.`);
+    }
   }
 }
 process.exitCode = codigo;
