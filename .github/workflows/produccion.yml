@@ -27,10 +27,16 @@ jobs:
         run: docker compose --env-file .env.prod.example -f docker-compose.prod.yml config --quiet
       - name: Generar secretos efímeros
         run: node generar-secretos.js
-      - name: Construir y levantar
-        run: docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build --wait
+      - name: Validar Prometheus (configuración y alertas)
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/observabilidad:/cfg:ro" prom/prometheus:latest check rules /cfg/alertas.yml
+          docker run --rm --entrypoint promtool -v "$PWD/observabilidad:/etc/prometheus:ro" prom/prometheus:latest check config /etc/prometheus/prometheus.yml
+      - name: Construir y levantar (con observabilidad)
+        run: docker compose --env-file .env.prod -f docker-compose.prod.yml --profile observabilidad up -d --build --wait
       - name: Verificación de humo
         run: node verificar.js http://localhost:8080
+      - name: Verificar Prometheus y Grafana
+        run: node verificar-observabilidad.js
       - name: Probar un respaldo inmediato
         run: |
           docker compose --env-file .env.prod -f docker-compose.prod.yml restart respaldo
@@ -38,7 +44,7 @@ jobs:
           ls respaldos | grep -E '^sigep-.*\.dump$'
       - name: Registros si falla
         if: failure()
-        run: docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail 80
+        run: docker compose --env-file .env.prod -f docker-compose.prod.yml --profile observabilidad logs --tail 80
       - name: Limpiar
         if: always()
-        run: docker compose --env-file .env.prod -f docker-compose.prod.yml down --volumes --remove-orphans
+        run: docker compose --env-file .env.prod -f docker-compose.prod.yml --profile observabilidad down --volumes --remove-orphans
