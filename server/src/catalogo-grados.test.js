@@ -1,12 +1,6 @@
 const assert = require("node:assert/strict");
-const { mkdtemp, rm } = require("node:fs/promises");
 const { once } = require("node:events");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
-const { DatabaseSync } = require("node:sqlite");
-const { pathToFileURL } = require("node:url");
-const { PrismaClient } = require("@prisma/client");
-const { PrismaLibSql } = require("@prisma/adapter-libsql");
+const { crearBasePostgresSuite } = require("./test/postgres-suite");
 const express = require("express");
 const { leerNormativa, registrarCatalogo } = require("./catalogo-grados");
 
@@ -20,38 +14,34 @@ afterEach(async () => {
   }
 });
 
-test("C-01 a C-07: el catálogo público filtra programas y requisitos en SQLite", async () => {
-  const directorio = await mkdtemp(join(tmpdir(), "sigep-catalogo-"));
-  const archivo = join(directorio, "catalogo.sqlite");
-  const base = new DatabaseSync(archivo);
-  base.exec(`
-    CREATE TABLE programas (id INTEGER PRIMARY KEY, nombre TEXT, tipo TEXT, activo INTEGER);
-    CREATE TABLE plantillas_requisito (
-      id INTEGER PRIMARY KEY, programaId INTEGER, tipoTramite TEXT, nombre TEXT,
-      descripcion TEXT, tipo TEXT, obligatorio INTEGER, versionNorm TEXT, orden INTEGER, activo INTEGER
-    );
-    INSERT INTO programas VALUES
-      (1, 'Programa de prueba', 'doctorado', 1),
-      (2, 'Programa inactivo', 'doctorado', 0),
-      (3, 'Otro tipo de programa', 'maestria', 1);
-    INSERT INTO plantillas_requisito VALUES
-      (1, 1, 'grado_doctor', 'Plantilla de prueba', 'Texto de prueba', 'documental', 1, 'v-prueba', 1, 1),
-      (2, 1, 'grado_doctor', 'Plantilla inactiva', 'Texto de prueba', 'documental', 1, 'v-prueba', 2, 0);
-  `);
-  base.close();
-
-  const prisma = new PrismaClient({ adapter: new PrismaLibSql({ url: pathToFileURL(archivo).href }) });
+test("C-01 a C-07: el catálogo público filtra programas y requisitos en PostgreSQL", async () => {
+  const fixture = await crearBasePostgresSuite(__filename);
+  const { prisma } = fixture;
+  await prisma.programa.createMany({ data: [
+    { id: 1, nombre: "Programa de prueba", tipo: "doctorado", facultad: "Ciencias", activo: true },
+    { id: 2, nombre: "Programa inactivo", tipo: "doctorado", facultad: "Ciencias", activo: false },
+    { id: 3, nombre: "Otro tipo de programa", tipo: "maestria", facultad: "Letras", activo: true },
+    { id: 4, nombre: "Programa de demostración", tipo: "doctorado", facultad: "Entorno local de demostración", activo: true },
+  ] });
+  await prisma.plantillaRequisito.createMany({ data: [
+    { id: 1, programaId: 1, tipoTramite: "grado_doctor", codigo: "REQ-CAT-1", nombre: "Plantilla de prueba", descripcion: "Texto de prueba", tipo: "documental", obligatorio: true, versionNorm: "v-prueba", orden: 1, activo: true },
+    { id: 2, programaId: 1, tipoTramite: "grado_doctor", codigo: "REQ-CAT-2", nombre: "Plantilla inactiva", descripcion: "Texto de prueba", tipo: "documental", obligatorio: true, versionNorm: "v-prueba", orden: 2, activo: false },
+    { id: 3, programaId: 1, tipoTramite: "grado_doctor", codigo: "DEMO-PRUEBA", nombre: "Plantilla de demostración", descripcion: "Texto de prueba", tipo: "documental", versionNorm: "Demostración" },
+  ] });
+  await fixture.sincronizarSecuencias();
   const app = express();
-  const normativa = leerNormativa(JSON.stringify([
-    { tramite: "grado_doctor", programaId: 1, fuente: "Referencia de prueba", observaciones: "Observación de prueba" },
+  const normativa = leerNormativa("\uFEFF" + JSON.stringify([
+    { tramite: "grado_doctor", programaId: 1, fuente: "Referencia de prueba", procedimiento: "Procedimiento de prueba", observaciones: "Observación de prueba",
+      formatos: [{ nombre: "Formato de prueba", url: "https://ejemplo.invalid/formato.pdf" }] },
+    { tramite: "grado_doctor", programaId: 4, fuente: "No publicar junto con la demostración",
+      formatos: [{ nombre: "Formato de prueba", url: "https://ejemplo.invalid/formato.pdf" }] },
   ]));
   registrarCatalogo(app, prisma, normativa);
   const servidor = app.listen(0, "127.0.0.1");
   limpiar = async () => {
     servidor.closeAllConnections();
     servidor.close();
-    await prisma.$disconnect();
-    await rm(directorio, { recursive: true, maxRetries: 24, retryDelay: 250 });
+    await fixture.cerrar();
   };
   await once(servidor, "listening");
   const url = `http://127.0.0.1:${servidor.address().port}/api/catalogo-grados`;
@@ -68,12 +58,33 @@ test("C-01 a C-07: el catálogo público filtra programas y requisitos en SQLite
       tipo: "documental", obligatorio: true, versionNorm: "v-prueba",
     }],
     fuente: "Referencia de prueba",
+    procedimiento: "Procedimiento de prueba",
     observaciones: "Observación de prueba",
+    formatos: [{ nombre: "Formato de prueba", url: "https://ejemplo.invalid/formato.pdf" }],
+    fuenteFormatos: "Referencia de prueba",
   });
 
-  for (const id of ["2", "3", "1e0"]) {
+  for (const id of ["2", "3", "4", "1e0"]) {
     const respuesta = await fetch(`${url}/grado_doctor/${id}`);
     assert.equal(respuesta.status, 404);
     await respuesta.json();
   }
+  const modo = process.env.SIGEP_DEMOSTRACION;
+  try {
+    process.env.SIGEP_DEMOSTRACION = "1";
+    const demo = await fetch(`${url}/grado_doctor/4`);
+    expect(demo.status).toBe(200);
+    expect(await demo.json()).toEqual({ requisitos: [], demostracion: true });
+  } finally {
+    if (modo === undefined) delete process.env.SIGEP_DEMOSTRACION;
+    else process.env.SIGEP_DEMOSTRACION = modo;
+  }
 });
+
+test.each(["javascript:alert(1)", "http://ejemplo.invalid/archivo.pdf", "https://usuario@ejemplo.invalid/archivo.pdf"])(
+  "rechaza formatos sin un enlace HTTPS público válido (%s)", (url) => {
+    expect(() => leerNormativa(JSON.stringify([{
+      tramite: "grado_doctor", programaId: 1, fuente: "Referencia de prueba", formatos: [{ nombre: "Formato", url }],
+    }]))).toThrow(/HTTPS/);
+  },
+);

@@ -1,21 +1,35 @@
-const { tipoPorPrograma } = require("./solicitudes");
+const { tipoPorPrograma, configuracionHabilitada } = require("./solicitudes");
+const { facultadesDemostracion, programasVisibles, requisitosVisibles } = require("./datos-demostracion");
 
 const tipos = new Map(Object.entries(tipoPorPrograma).map(([programa, tramite]) => [tramite, programa]));
 
+function leerFormatos(formatos) {
+  if (!Array.isArray(formatos) || formatos.length > 20) throw new Error("Lista de formatos oficiales inválida.");
+  return formatos.map((formato) => {
+    const { nombre, url } = formato ?? {};
+    const enlace = typeof url === "string" && url.length <= 2000 ? URL.parse(url) : null;
+    if (typeof nombre !== "string" || !nombre.trim() || nombre.length > 160 ||
+        enlace?.protocol !== "https:" || enlace.username || enlace.password) {
+      throw new Error("Cada formato oficial requiere un nombre y una URL HTTPS válida.");
+    }
+    return { nombre: nombre.trim(), url: enlace.href };
+  });
+}
+
 function leerNormativa(texto) {
-  const registros = JSON.parse(texto);
+  const registros = JSON.parse(texto.replace(/^\uFEFF/, ""));
   if (!Array.isArray(registros)) throw new Error("Se esperaba una lista de registros normativos.");
   const resultado = new Map();
   for (const entrada of registros) {
-    const { tramite, programaId, fuente, costos, plazos, observaciones } = entrada ?? {};
-    const datos = { fuente, costos, plazos, observaciones };
+    const { tramite, programaId, fuente, costos, plazos, procedimiento, observaciones, formatos } = entrada ?? {};
+    const datos = { fuente, costos, plazos, procedimiento, observaciones };
     const clave = `${tramite}/${programaId}`;
     if (!tipos.has(tramite) || !Number.isSafeInteger(programaId) || programaId < 1 ||
         typeof fuente !== "string" || !fuente.trim() || resultado.has(clave) ||
         Object.values(datos).some((valor) => valor !== undefined && (typeof valor !== "string" || !valor.trim() || valor.length > 2000))) {
       throw new Error("Hay un registro normativo inválido o duplicado.");
     }
-    resultado.set(clave, datos);
+    resultado.set(clave, { ...datos, ...(formatos === undefined ? {} : { formatos: leerFormatos(formatos) }) });
   }
   return resultado;
 }
@@ -26,7 +40,7 @@ function registrarCatalogo(app, prisma, normativa = new Map()) {
     if (!tipo) return res.status(404).json({ error: "Trámite desconocido" });
 
     const datos = await prisma.programa.findMany({
-      where: { activo: true, tipo },
+      where: { activo: true, tipo, ...programasVisibles(), ...configuracionHabilitada(req.params.tramite) },
       select: { id: true, nombre: true },
       orderBy: [{ nombre: "asc" }, { id: "asc" }],
     });
@@ -42,17 +56,28 @@ function registrarCatalogo(app, prisma, normativa = new Map()) {
     }
 
     const programa = await prisma.programa.findFirst({
-      where: { id, tipo, activo: true },
+      where: { id, tipo, activo: true, ...programasVisibles(), ...configuracionHabilitada(tipoTramite) },
       select: {
+        facultad: true,
+        configuracionTramite: { select: { fuente: true, costos: true, plazos: true, procedimiento: true } },
         plantillasRequisito: {
-          where: { activo: true, tipoTramite },
+          where: { activo: true, tipoTramite, ...requisitosVisibles() },
           select: { id: true, nombre: true, descripcion: true, tipo: true, obligatorio: true, versionNorm: true },
           orderBy: [{ orden: "asc" }, { id: "asc" }],
         },
       },
     });
     if (!programa) return res.status(404).json({ error: "Programa desconocido" });
-    return res.json({ requisitos: programa.plantillasRequisito, ...normativa.get(`${tipoTramite}/${id}`) });
+    if (facultadesDemostracion.includes(programa.facultad)) {
+      return res.json({ requisitos: programa.plantillasRequisito, demostracion: true });
+    }
+    const registro = normativa.get(`${tipoTramite}/${id}`);
+    const condiciones = programa.configuracionTramite?.fuente ? programa.configuracionTramite : registro;
+    return res.json({
+      requisitos: programa.plantillasRequisito,
+      ...condiciones,
+      ...(registro?.formatos?.length && { formatos: registro.formatos, fuenteFormatos: registro.fuente }),
+    });
   });
 }
 

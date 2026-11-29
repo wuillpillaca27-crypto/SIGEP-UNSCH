@@ -89,15 +89,16 @@ function Ingreso() {
       }
       const { usuario: perfil } = respuesta.datos;
       const personal = ["administrador", "operador"].includes(perfil.rol);
-      if (!personal && !(perfil.rol === "estudiante" && perfil.estudiante)) {
+      const solicitado = parametros.get("continuar") ?? "";
+      const destino = solicitado.startsWith("/") && !solicitado.startsWith("//") && !/[\\\x00-\x20]/.test(solicitado)
+        ? new URL(solicitado, location.origin) : null;
+      const solicitudAcademica = destino && /^\/(?:grados-titulos|certificaciones)\/iniciar-solicitud\/?$/.test(destino.pathname);
+      if (!personal && !(perfil.rol === "estudiante" && (perfil.estudiante || solicitudAcademica))) {
         await solicitudes.cerrarSesion();
         setError("Esta cuenta no tiene acceso a trámites de estudiante ni al panel.");
         return;
       }
-      const solicitado = parametros.get("continuar") ?? "";
       const permitido = personal ? /^\/admin(?:\/|$)/ : /^\/(?:mis-tramites|grados-titulos\/iniciar-solicitud|certificaciones\/iniciar-solicitud)(?:\/|$)/;
-      const destino = solicitado.startsWith("/") && !solicitado.startsWith("//") && !/[\\\x00-\x20]/.test(solicitado)
-        ? new URL(solicitado, location.origin) : null;
       window.location.replace(destino && permitido.test(destino.pathname)
         ? destino.pathname + destino.search + destino.hash : personal ? "/admin" : "/mis-tramites");
     } finally {
@@ -132,6 +133,7 @@ function Ingreso() {
           ))}
         </div>
         {(error || parametros.get("google") === "error") && <p className={styles.error} role="alert">{error || "No se pudo iniciar sesión con Google. Utiliza tus credenciales de SIGEP."}</p>}
+        {parametros.get("sesion") === "expirada" && !error && <p role="status">Tu sesión expiró. Ingresa de nuevo para continuar tu solicitud.</p>}
         <form className={styles.formulario} onSubmit={ingresar} noValidate aria-busy={ocupado}>
           <label htmlFor="identificador">{modo === "dni" ? "DNI" : "Correo personal"}</label>
           <div className={styles.campo}><Icono nombre={modo === "dni" ? "dni" : "correo"} />
@@ -152,12 +154,12 @@ function Ingreso() {
             </button>
           </div>
           {campos.clave && <p id="error-clave" className={styles.error} role="alert">{campos.clave}</p>}
-          <a className={styles.recuperar} href="https://campus.unsch.edu.pe/recuperar-contrasena" target="_blank" rel="noopener noreferrer">¿Olvidaste tu contraseña?</a>
+          <Link className={styles.recuperar} href="/ayuda#orientacion">¿Olvidaste tu contraseña?</Link>
           <button type="submit" className={styles.ingresar} disabled={ocupado}><Icono nombre="acceso" />{ocupado ? "Ingresando…" : "Ingresar"}</button>
         </form>
         <p className={styles.separador}>o también puedes ingresar con</p>
         {google && !ocupado
-          ? <a className={styles.google} href={API_URL + "/auth/google/iniciar"}><Google />Continuar con Google</a>
+          ? <a className={styles.google} href={`${API_URL}/auth/google/iniciar?${new URLSearchParams({ continuar: parametros.get("continuar") ?? "" })}`}><Google />Continuar con Google</a>
           : <button type="button" className={styles.google} disabled><Google />Continuar con Google</button>}
         {google === false && <p className={styles.estadoGoogle}>Google aún no está habilitado en este entorno.</p>}
         <footer className={styles.pie}>
