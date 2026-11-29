@@ -4,6 +4,22 @@
 
 El diseño no agrega modelos ni migraciones de producción. Cada corrida parte de una base PostgreSQL `sigep_test` vacía, aplica el historial Prisma y carga registros sintéticos con los scripts existentes/adaptados. Toda la base desaparece al terminar.
 
+## Campos con restricciones
+
+| Entidad.campo | Restricción canónica |
+|---|---|
+| `CuentaDemostracion.dni` | DNI sintético del rango `990080xx`, reservado para estas pruebas. |
+| `CuentaDemostracion.correo` | Dirección sintética con dominio `.test`. |
+| `CuentaDemostracion.contraseña` | Aleatoria, efímera y nunca impresa ni versionada. |
+| `CuentaCarga.dni` | DNI sintético distinto de los de demostración y de cualquier dato real. |
+| `CuentaCarga.correo` | Dirección única por corrida y usuario virtual, con dominio `.test`. |
+| `CuentaCarga.contraseña` | Aleatoria; se conserva en TSV efímero y la base contiene solo su hash bcrypt. |
+| `CuentaCarga.programaId` | Debe referir a un programa sintético ya sembrado, con vínculo de estudiante apto para el trámite probado. |
+| `SesionK6.usuarioVirtual` | Cada VU recibe una cuenta distinta durante el perfil. |
+| `SesionK6.cookie` | Cookie propia devuelta por el login de esa cuenta; se reutiliza en sus solicitudes. |
+| `ConfiguracionLimitador.limite` | Default 10; carga puede usar 50 y estrés 200 en ambiente de prueba. |
+| `ConfiguracionLimitador.entorno` | En `production`, se rechaza una sobrescritura explícita distinta de 10. |
+
 | Entidad de prueba | Campos/atributos relevantes | Relaciones y reglas | Persistencia |
 |---|---|---|---|
 | Cuenta de demostración | clave semántica, rol, DNI `990080xx`, correo `.test`, contraseña aleatoria | Las cuentas de estudiante pertenecen a programa(s); administrador/operador respaldan respuestas 403 y administración. | Datos en PostgreSQL por ejecución; TSV exclusivo bajo `server/.sigep-local/pruebas-api/<RUN_ID>/`. El uso existente de `db:seed:demo` conserva su ruta predeterminada. |
