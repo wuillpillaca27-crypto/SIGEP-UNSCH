@@ -11,6 +11,22 @@ jobs:
   server:
     name: Server · Jest
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: sigep_test
+          POSTGRES_USER: sigep_test
+          POSTGRES_PASSWORD: local_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sigep_test -d sigep_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      SIGEP_TEST_DATABASE_URL: postgresql://sigep_test:local_test_only@localhost:5432/sigep_test
     defaults:
       run:
         working-directory: server
@@ -31,7 +47,7 @@ jobs:
       - name: Generate Prisma Client
         run: npm run db:generate
         env:
-          DATABASE_URL: file:./ci.db
+          DATABASE_URL: postgresql://sigep_test:local_test_only@localhost:5432/sigep_test
 
       - name: Run Jest with coverage
         run: npm test
