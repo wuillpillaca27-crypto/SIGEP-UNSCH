@@ -1,4 +1,11 @@
 require("dotenv").config();
+
+// Se valida antes de cargar Express, Prisma y prom-client para que una configuración inválida falle al instante.
+const url = process.env.DATABASE_URL;
+if (!url?.startsWith("postgresql://")) {
+  throw new Error("DATABASE_URL debe usar el esquema postgresql://.");
+}
+
 const { resolve } = require("node:path");
 const { readFileSync } = require("node:fs");
 const cors = require("cors");
@@ -14,11 +21,8 @@ const { registrarRevision } = require("./revision-grados");
 const { registrarVerificacion } = require("./verificacion-documentos");
 const { registrarAdministracion } = require("./administracion");
 const { registrarOrientacion } = require("./orientacion");
+const { registrarObservabilidad } = require("./middleware/observabilidad");
 
-const url = process.env.DATABASE_URL;
-if (!url?.startsWith("postgresql://")) {
-  throw new Error("DATABASE_URL debe usar el esquema postgresql://.");
-}
 
 const schema = new URL(url).searchParams.get("schema") ?? undefined;
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, { schema }) });
@@ -31,6 +35,7 @@ const erroresBaseDatos = new Set([
 ]);
 
 app.disable("x-powered-by");
+registrarObservabilidad(app);
 app.use(cors({ origin: origenes }));
 app.use("/api", (req, res, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {

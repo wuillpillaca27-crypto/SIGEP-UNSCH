@@ -1,0 +1,788 @@
+{
+  "info": {
+    "name": "SIGEP · Pruebas de API",
+    "description": "Generada desde server/openapi.json (OpenAPI 3.0.3). No editar a mano: ejecuta node tests/postman/generar-coleccion.js.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Salud de la API",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/salud",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "salud"
+          ]
+        },
+        "description": "OpenAPI: GET /api/salud"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/salud responde 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil sin sesión responde 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/perfil",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "perfil"
+          ]
+        },
+        "description": "OpenAPI: GET /api/auth/perfil"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/auth/perfil responde 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login con cuerpo inválido responde 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "description": "OpenAPI: POST /api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/auth/login responde 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login con credenciales incorrectas responde 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"dni\":\"99999998\",\"password\":\"clave-incorrecta-de-prueba\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "description": "OpenAPI: POST /api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/auth/login responde 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo de maestrías",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/catalogo-grados/grado_maestro",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "catalogo-grados",
+            "grado_maestro"
+          ]
+        },
+        "description": "OpenAPI: GET /api/catalogo-grados/{tramite}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/catalogo-grados/{tramite} responde 200', () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json().datos;",
+              "pm.test('lista programas en datos', () => { pm.expect(datos).to.be.an('array').that.is.not.empty; });",
+              "if (Array.isArray(datos) && datos[0]) pm.collectionVariables.set('programaId', String(datos[0].id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Requisitos de un programa del catálogo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/catalogo-grados/grado_maestro/{{programaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "catalogo-grados",
+            "grado_maestro",
+            "{{programaId}}"
+          ]
+        },
+        "description": "OpenAPI: GET /api/catalogo-grados/{tramite}/{programaId}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/catalogo-grados/{tramite}/{programaId} responde 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trámite inexistente en el catálogo responde 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/catalogo-grados/tramite_inexistente",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "catalogo-grados",
+            "tramite_inexistente"
+          ]
+        },
+        "description": "OpenAPI: GET /api/catalogo-grados/{tramite}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/catalogo-grados/{tramite} responde 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login de estudiante de maestría",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"dni\":\"{{maestriaDni}}\",\"password\":\"{{maestriaPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "description": "OpenAPI: POST /api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/auth/login responde 200', () => pm.response.to.have.status(200));",
+              "const cabeceras = pm.response.headers.all().filter((h) => h.key.toLowerCase() === 'set-cookie');",
+              "const sesion = cabeceras.map((h) => h.value.split(';')[0]).find((v) => v.startsWith('sigep_sesion='));",
+              "pm.test('devuelve la cookie de sesión', () => pm.expect(sesion, 'cookie sigep_sesion').to.be.a('string'));",
+              "pm.collectionVariables.set('cookieSesion', sesion || '');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil con sesión",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/perfil",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "perfil"
+          ]
+        },
+        "description": "OpenAPI: GET /api/auth/perfil"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/auth/perfil responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('perfil sin contraseña', () => pm.expect(pm.response.json()).to.not.have.property('password'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Opciones de trámites de grado",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes/opciones",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes",
+            "opciones"
+          ]
+        },
+        "description": "OpenAPI: GET /api/solicitudes/opciones"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/solicitudes/opciones responde 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear solicitud de grado de maestro",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tipoTramite\":\"grado_maestro\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes"
+          ]
+        },
+        "description": "OpenAPI: POST /api/solicitudes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/solicitudes responde 200', () => pm.response.to.have.status(200));",
+              "const cuerpo = pm.response.json(); const id = cuerpo.id ?? cuerpo.solicitud?.id ?? cuerpo.datos?.id;",
+              "pm.test('devuelve el id de la solicitud', () => pm.expect(id).to.be.a('number'));",
+              "pm.collectionVariables.set('solicitudGradoId', String(id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seguimiento de la solicitud de grado",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes"
+          ]
+        },
+        "description": "OpenAPI: GET /api/solicitudes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/solicitudes responde 200', () => pm.response.to.have.status(200));",
+              "const cuerpo = pm.response.json(); const lista = Array.isArray(cuerpo) ? cuerpo : (cuerpo.datos ?? cuerpo.solicitudes ?? []);",
+              "const s = lista.find((x) => String(x.id) === pm.collectionVariables.get('solicitudGradoId'));",
+              "pm.test('la solicitud aparece con su estado', () => { pm.expect(s).to.be.an('object'); pm.expect(s).to.have.property('estado'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Estudiante sin permiso de administración responde 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/administracion/configuracion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "administracion",
+            "configuracion"
+          ]
+        },
+        "description": "OpenAPI: GET /api/administracion/configuracion"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/administracion/configuracion responde 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Presentar solicitud inexistente responde 404",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes/999999999/presentar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes",
+            "999999999",
+            "presentar"
+          ]
+        },
+        "description": "OpenAPI: POST /api/solicitudes/{id}/presentar"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/solicitudes/{id}/presentar responde 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cerrar sesión de maestría",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ]
+        },
+        "description": "OpenAPI: POST /api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/auth/logout responde 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('cookieSesion', '');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login de estudiante de diplomado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"dni\":\"{{diplomadoDni}}\",\"password\":\"{{diplomadoPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "description": "OpenAPI: POST /api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/auth/login responde 200', () => pm.response.to.have.status(200));",
+              "const cabeceras = pm.response.headers.all().filter((h) => h.key.toLowerCase() === 'set-cookie');",
+              "const sesion = cabeceras.map((h) => h.value.split(';')[0]).find((v) => v.startsWith('sigep_sesion='));",
+              "pm.test('devuelve la cookie de sesión', () => pm.expect(sesion, 'cookie sigep_sesion').to.be.a('string'));",
+              "pm.collectionVariables.set('cookieSesion', sesion || '');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Opciones de certificación",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes/opciones-certificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes",
+            "opciones-certificacion"
+          ]
+        },
+        "description": "OpenAPI: GET /api/solicitudes/opciones-certificacion"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/solicitudes/opciones-certificacion responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('incluye programas certificables', () => pm.expect(pm.response.json().programas).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear solicitud de certificado de diplomado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tipoTramite\":\"certificado_diplomado\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes"
+          ]
+        },
+        "description": "OpenAPI: POST /api/solicitudes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/solicitudes responde 200', () => pm.response.to.have.status(200));",
+              "const cuerpo = pm.response.json(); const id = cuerpo.id ?? cuerpo.solicitud?.id ?? cuerpo.datos?.id;",
+              "pm.test('devuelve el id de la solicitud', () => pm.expect(id).to.be.a('number'));",
+              "pm.collectionVariables.set('solicitudCertificacionId', String(id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seguimiento de la solicitud de certificación",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes"
+          ]
+        },
+        "description": "OpenAPI: GET /api/solicitudes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/solicitudes responde 200', () => pm.response.to.have.status(200));",
+              "const cuerpo = pm.response.json(); const lista = Array.isArray(cuerpo) ? cuerpo : (cuerpo.datos ?? cuerpo.solicitudes ?? []);",
+              "const s = lista.find((x) => String(x.id) === pm.collectionVariables.get('solicitudCertificacionId'));",
+              "pm.test('la solicitud aparece con su estado', () => { pm.expect(s).to.be.an('object'); pm.expect(s).to.have.property('estado'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cerrar sesión de diplomado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ]
+        },
+        "description": "OpenAPI: POST /api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/auth/logout responde 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('cookieSesion', '');"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "cookieSesion",
+      "value": ""
+    },
+    {
+      "key": "programaId",
+      "value": ""
+    },
+    {
+      "key": "solicitudGradoId",
+      "value": ""
+    },
+    {
+      "key": "solicitudCertificacionId",
+      "value": ""
+    }
+  ]
+}

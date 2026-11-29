@@ -1,0 +1,14 @@
+.sigep-local/
+.runtime-local/
+.env
+.env.*
+!.env.example
+.google-vinculos.local.json
+node_modules/
+coverage/
+uploads/
+*.log
+*.db
+*.sqlite
+Dockerfile
+docker-compose*.yml

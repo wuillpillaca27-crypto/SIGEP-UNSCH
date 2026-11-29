@@ -1,0 +1,84 @@
+name: Pruebas de API
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      perfil:
+        description: "Perfil k6 bajo demanda"
+        required: true
+        default: carga
+        type: choice
+        options: [carga, estres]
+
+permissions:
+  contents: read
+
+jobs:
+  api-postman:
+    name: API · Newman
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-postman
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Newman contra la API en Docker
+        run: node tests/ejecutar.js newman --instalar
+
+  api-k6-humo:
+    name: API · k6 humo
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-humo
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: k6 humo (2 VU, 30 s)
+        run: node tests/ejecutar.js humo --instalar
+
+  api-k6-limitador:
+    name: API · k6 limitador de login
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-limitador
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 429 en el undécimo intento
+        run: node tests/ejecutar.js limitador --instalar
+
+  api-k6-bajo-demanda:
+    name: API · k6 ${{ inputs.perfil }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.perfil }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: k6 ${{ inputs.perfil }}
+        run: node tests/ejecutar.js ${{ inputs.perfil }} --instalar

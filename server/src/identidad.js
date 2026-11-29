@@ -3,6 +3,7 @@ const jwt = require("jsonwebtoken");
 const { randomUUID } = require("node:crypto");
 const { registrarGoogle } = require("./identidad-google");
 const { permiteDemostracion, usuariosVisibles } = require("./datos-demostracion");
+const { crearAlmacen } = require("./almacen-efimero");
 
 const perfil = {
   id: true, nombres: true, apellidos: true, dni: true, email: true, rol: true, puedeAprobar: true,
@@ -24,9 +25,24 @@ function leerCookie(req, nombre) {
   return req.get("cookie")?.split(";").map((parte) => parte.trim()).find((parte) => parte.startsWith(nombre + "="))?.slice(nombre.length + 1);
 }
 
-function registrarIdentidad(app, prisma, secreto) {
-  const intentos = new Map();
-  const revocadas = new Map();
+const LIMITE_LOGIN_PREDETERMINADO = 10;
+
+// SIGEP_LOGIN_LIMITE solo existe para pruebas de carga: en producción el límite es siempre 10.
+function resolverLimiteLogin(env = process.env) {
+  const valor = env.SIGEP_LOGIN_LIMITE;
+  if (valor === undefined || valor === "") return LIMITE_LOGIN_PREDETERMINADO;
+  if (!/^\d+$/.test(valor) || Number(valor) < 1 || !Number.isSafeInteger(Number(valor))) {
+    throw new Error("SIGEP_LOGIN_LIMITE debe ser un entero positivo.");
+  }
+  const limite = Number(valor);
+  if (env.NODE_ENV === "production" && limite !== LIMITE_LOGIN_PREDETERMINADO) {
+    throw new Error("SIGEP_LOGIN_LIMITE no puede ser distinto de 10 en producción.");
+  }
+  return limite;
+}
+
+function registrarIdentidad(app, prisma, secreto, almacen = crearAlmacen()) {
+  const limiteLogin = resolverLimiteLogin();
   function iniciarSesion(res, usuario) {
     const token = jwt.sign({}, secreto, { algorithm: "HS256", issuer: "sigep", audience: "sigep-web", subject: String(usuario.id), jwtid: randomUUID(), expiresIn: "1h" });
     res.cookie(nombreCookie, token, { ...opcionesCookie, maxAge: 3600_000 });
@@ -44,7 +60,7 @@ function registrarIdentidad(app, prisma, secreto) {
     try {
       const sesion = verificarSesion(req);
       id = Number(sesion.sub);
-      if (!Number.isSafeInteger(id) || revocadas.has(sesion.jti)) throw new Error("Sesión inválida");
+      if (!Number.isSafeInteger(id) || await almacen.estaRevocada(sesion.jti)) throw new Error("Sesión inválida");
     } catch (error) {
       if (error.name === "TokenExpiredError") {
         return res.status(401).json({ codigo: "SESION_EXPIRADA", error: "Tu sesión expiró. Inicia sesión nuevamente" });
@@ -67,16 +83,9 @@ function registrarIdentidad(app, prisma, secreto) {
     if (!identificador || typeof password !== "string" || Buffer.byteLength(password) > 72 || !password) {
       return res.status(400).json({ error: "Revisa tus credenciales" });
     }
-    const ahora = Date.now();
-    const previo = intentos.get(req.ip);
-    const intento = previo?.vence > ahora ? previo : { veces: 0, vence: ahora + 60_000 };
-    if (intento.veces >= 10) return res.status(429).json({ error: "Demasiados intentos. Vuelve a intentar en un minuto" });
-    if (!previo && intentos.size >= 4096) {
-      for (const [ip, registro] of intentos) if (registro.vence <= ahora) intentos.delete(ip);
-      if (intentos.size >= 4096) return res.status(429).json({ error: "Vuelve a intentar en un minuto" });
-    }
-    intento.veces++;
-    intentos.set(req.ip, intento);
+    const veces = await almacen.registrarIntento(req.ip, 60_000);
+    if (veces === null) return res.status(429).json({ error: "Vuelve a intentar en un minuto" });
+    if (veces > limiteLogin) return res.status(429).json({ error: "Demasiados intentos. Vuelve a intentar en un minuto" });
     const usuario = await prisma.usuario.findFirst({
       where: { ...identificador, activo: true, ...usuariosVisibles() }, select: { ...perfil, password: true },
     });
@@ -90,13 +99,11 @@ function registrarIdentidad(app, prisma, secreto) {
     console.info("SIGEP auth: acceso por contraseña", datos.id);
     return res.json({ usuario: perfilPublico(datos) });
   });
-  app.post("/api/auth/logout", (req, res) => {
+  app.post("/api/auth/logout", async (req, res) => {
     res.set("Cache-Control", "no-store");
     try {
       const sesion = verificarSesion(req);
-      const ahora = Date.now() / 1000;
-      for (const [id, vence] of revocadas) if (vence <= ahora) revocadas.delete(id);
-      revocadas.set(sesion.jti, sesion.exp);
+      await almacen.revocar(sesion.jti, sesion.exp);
       console.info("SIGEP auth: cierre de sesión", sesion.sub);
     } catch { /* Cerrar la sesión también borra cookies vencidas. */ }
     res.clearCookie(nombreCookie, opcionesCookie);
@@ -107,4 +114,4 @@ function registrarIdentidad(app, prisma, secreto) {
   return autenticar;
 }
 
-module.exports = { registrarIdentidad };
+module.exports = { registrarIdentidad, resolverLimiteLogin };

@@ -13,7 +13,14 @@
     "db:seed:demo": "node scripts/sembrar-demo.js",
     "db:seed:grados-dev": "node scripts/sembrar-grados-dev.js",
     "test": "jest --coverage",
-    "test:e2e": "node scripts/verificar-integral.cjs"
+    "test:e2e": "node scripts/verificar-integral.cjs",
+    "test:api:coleccion": "node ../tests/postman/generar-coleccion.js",
+    "test:api:coleccion:check": "node ../tests/postman/generar-coleccion.js --check",
+    "test:api:newman": "node ../tests/ejecutar.js newman",
+    "test:api:humo": "node ../tests/ejecutar.js humo",
+    "test:api:limitador": "node ../tests/ejecutar.js limitador",
+    "test:api:carga": "node ../tests/ejecutar.js carga",
+    "test:api:estres": "node ../tests/ejecutar.js estres"
   },
   "keywords": [],
   "author": "",
@@ -29,6 +36,8 @@
     "google-auth-library": "11.3.4",
     "jsonwebtoken": "9.0.3",
     "pg": "8.22.0",
+    "prom-client": "15.1.3",
+    "redis": "6.4.0",
     "swagger-ui-express": "5.0.1"
   },
   "devDependencies": {
