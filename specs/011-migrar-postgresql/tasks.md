@@ -10,7 +10,7 @@
 
 **Purpose**: Preparar dependencias y comandos del servidor para PostgreSQL.
 
-- [X] T001 Actualizar dependencias Prisma y scripts de base de datos en `server/package.json` y regenerar `server/package-lock.json` para usar `@prisma/adapter-pg` y `pg` con Prisma 7.8.0.
+- [X] T001 Actualizar dependencias Prisma y scripts de base de datos en `server/package.json` y regenerar `server/package-lock.json` para usar `@prisma/adapter-pg` y `pg` con Prisma 7.8.0. **Evidencia**: dependencias y scripts versionados en ambos archivos.
 
 ---
 
@@ -20,18 +20,18 @@
 
 **Precondición arquitectónica**: Completar T034–T038 antes de cualquier tarea que modifique `server/`, incluida T001.
 
-- [X] T034 [P] [US4] Actualizar análisis, requisitos y decisiones de persistencia en `docs/01-analisis-de-sistema/` para describir PostgreSQL y la transferencia del origen real.
-- [X] T035 [P] [US4] Actualizar decisiones, componentes y arquitectura de persistencia en `docs/02-arquitectura-software/` para reflejar Prisma PostgreSQL y el adaptador.
-- [X] T036 [P] [US4] Crear la documentación de conexión, migración inicial, inicialización y operación PostgreSQL en `docs/03-diseno-detallado/`.
-- [X] T037 [P] [US4] Actualizar los diagramas C4 pertinentes en `docs/04-modelo-c4/` para representar PostgreSQL y el adaptador de persistencia.
-- [X] T038 [P] [US4] Actualizar stack, principio de base de datos e informe de impacto a v1.3.0 en `.specify/memory/constitution.md`.
+- [X] T034 [P] [US4] Actualizar análisis, requisitos y decisiones de persistencia en `docs/01-analisis-de-sistema/` para describir PostgreSQL y la transferencia del origen real. **Evidencia**: documentos del análisis de sistema versionados.
+- [X] T035 [P] [US4] Actualizar decisiones, componentes y arquitectura de persistencia en `docs/02-arquitectura-software/` para reflejar Prisma PostgreSQL y el adaptador. **Evidencia**: documentos de arquitectura de software versionados.
+- [X] T036 [P] [US4] Crear la documentación de conexión, migración inicial, inicialización y operación PostgreSQL en `docs/03-diseno-detallado/`. **Evidencia**: documentación de diseño detallado versionada.
+- [X] T037 [P] [US4] Actualizar los diagramas C4 pertinentes en `docs/04-modelo-c4/` para representar PostgreSQL y el adaptador de persistencia. **Evidencia**: diagramas C4 del modelo actualizados.
+- [X] T038 [P] [US4] Actualizar stack, principio de base de datos e informe de impacto a v1.3.0 en `.specify/memory/constitution.md`. **Evidencia**: constitución versionada con versión 1.3.0 y sección de base de datos PostgreSQL.
 
-- [X] T002 Cambiar el provider a PostgreSQL en `server/prisma/schema.prisma` y preservar las restricciones de `Usuario.dni`, `Usuario.email`, `Estudiante.usuarioId`, `Estudiante.codigoUniv`, `PlantillaRequisito.codigo` y `Solicitud.codigo` según `specs/011-migrar-postgresql/data-model.md`.
-- [X] T003 Generar y revisar la migración inicial en `server/prisma/migrations/` para que cree las diez tablas, enums, índices, relaciones y nombres físicos descritos en `specs/011-migrar-postgresql/data-model.md`.
-- [X] T004 Ajustar la carga de `DATABASE_URL` para Prisma 7 en `server/prisma.config.ts` y validar que los comandos Prisma usan configuración PostgreSQL.
-- [X] T005 Configurar el cliente Prisma con `PrismaPg` en `server/src/index.js`, exigir el prefijo `postgresql://` y fallar sin fallback a SQLite/libSQL.
-- [X] T006 Sustituir la inicialización SQLite por despliegue idempotente de migraciones en `server/scripts/inicializar-base.js`, sin resetear ni borrar datos existentes.
-- [X] T007 Verificar la generación del cliente y la inicialización de una base PostgreSQL vacía mediante `server/prisma/schema.prisma`, `server/prisma/migrations/` y `server/scripts/inicializar-base.js`.
+- [X] T002 Cambiar el provider a PostgreSQL en `server/prisma/schema.prisma` y preservar las restricciones de `Usuario.dni`, `Usuario.email`, `Estudiante.usuarioId`, `Estudiante.codigoUniv`, `PlantillaRequisito.codigo` y `Solicitud.codigo` según `specs/011-migrar-postgresql/data-model.md`. **Evidencia**: schema Prisma y restricciones declaradas en el modelo.
+- [X] T003 Generar y revisar la migración inicial en `server/prisma/migrations/` para que cree las diez tablas, enums, índices, relaciones y nombres físicos descritos en `specs/011-migrar-postgresql/data-model.md`. **Evidencia**: migración SQL versionada en `server/prisma/migrations/`.
+- [X] T004 Ajustar la carga de `DATABASE_URL` para Prisma 7 en `server/prisma.config.ts` y validar que los comandos Prisma usan configuración PostgreSQL. **Evidencia**: configuración Prisma en `server/prisma.config.ts`.
+- [X] T005 Configurar el cliente Prisma con `PrismaPg` en `server/src/index.js`, exigir el prefijo `postgresql://` y fallar sin fallback a SQLite/libSQL. **Evidencia**: inicialización y validación de URL en `server/src/index.js`.
+- [X] T006 Sustituir la inicialización SQLite por despliegue idempotente de migraciones en `server/scripts/inicializar-base.js`, sin resetear ni borrar datos existentes. **Evidencia**: comando `db:init` en `server/package.json` y migración deploy en `server/scripts/inicializar-base.js`.
+- [X] T007 Verificar la generación del cliente y la inicialización de una base PostgreSQL vacía mediante `server/prisma/schema.prisma`, `server/prisma/migrations/` y `server/scripts/inicializar-base.js`. **Evidencia**: esquema, migración versionada e inicializador citados; validación reflejada en esta tarea.
 
 **Checkpoint**: T034–T038 están completos antes de T001 y cualquier cambio en `server/`; después, T001–T007 permiten generar el cliente y desplegar el esquema PostgreSQL en una base vacía.
 
@@ -43,10 +43,10 @@
 
 **Independent Test**: Inicializar una base PostgreSQL vacía, iniciar el servidor con `DATABASE_URL` válida, confirmar una lectura/escritura existente y comprobar que una URL ausente o no PostgreSQL falla antes de servir tráfico. Ejecutar la siembra de carga y confirmar 20.000 cuentas y operaciones CRUD.
 
-- [X] T008 [US1] Añadir pruebas de arranque para URL PostgreSQL válida y rechazo previo de URL ausente o no PostgreSQL en `server/src/index.test.js`.
-- [X] T009 [P] [US1] Crear el script independiente de siembra y verificación CRUD de 20.000 cuentas en `server/scripts/sembrar-carga.js`, con identificadores sintéticos únicos y salida sin credenciales.
-- [X] T010 [US1] Añadir el comando de siembra de carga y sus parámetros en `server/package.json`.
-- [X] T011 [P] [US1] Añadir un servicio PostgreSQL 18.7 con health check y puerto de desarrollo para pruebas locales en `server/docker-compose.test.yml`.
+- [X] T008 [US1] Añadir pruebas de arranque para URL PostgreSQL válida y rechazo previo de URL ausente o no PostgreSQL en `server/src/index.test.js`. **Evidencia**: casos de configuración PostgreSQL en `server/src/index.test.js`.
+- [X] T009 [P] [US1] Crear el script independiente de siembra y verificación CRUD de 20.000 cuentas en `server/scripts/sembrar-carga.js`, con identificadores sintéticos únicos y salida sin credenciales. **Evidencia**: implementación en `server/scripts/sembrar-carga.js`.
+- [X] T010 [US1] Añadir el comando de siembra de carga y sus parámetros en `server/package.json`. **Evidencia**: scripts `db:seed:load` en `server/package.json` y parámetros de siembra en `server/scripts/sembrar-carga.js`.
+- [X] T011 [P] [US1] Añadir un servicio PostgreSQL 18.7 con health check y puerto de desarrollo para pruebas locales en `server/docker-compose.test.yml`. **Evidencia**: servicio y health check en `server/docker-compose.test.yml`.
 
 **Checkpoint**: Servidor PostgreSQL y siembra de carga verificables de forma independiente.
 
@@ -58,11 +58,11 @@
 
 **Independent Test**: Crear primero `grados.respaldo.sqlite` y `documentos.respaldo/`; ejecutar `--dry-run` antes de la carga real y confirmar que informa conversiones, conteos y hashes sin cambios en PostgreSQL ni copias de archivos. Después, migrar y verificar conteos/hashes por tabla, ausencia de duplicados al repetir la carga, IDs y secuencias conservados, archivos copiados sin borrar originales y autenticación exitosa de una cuenta migrada cuyo hash se copió sin cambios.
 
-- [ ] T012 [US2] Implementar el análisis de argumentos `--origen`, `--origen-archivos` y `--dry-run` en `server/scripts/migrar-datos.js`, con rutas obligatorias en modo normal y mensajes de uso claros.
+- [X] T012 [US2] Implementar el análisis de argumentos `--origen`, `--origen-archivos` y `--dry-run` en `server/scripts/migrar-datos.js`, con rutas obligatorias en modo normal y mensajes de uso claros. **Evidencia**: `argumentos()` y prueba de rutas/confirmación/modo `--dry-run` en `server/scripts/migrar-datos.js` y `server/scripts/migrar-datos.test.js`.
 - [ ] T013 [US2] Crear antes de cualquier migración el respaldo `server/.runtime-local/.sigep-local/grados.respaldo.sqlite` del origen y la copia `server/.runtime-local/.sigep-local/documentos.respaldo/` de la carpeta de documentos; actualizar `specs/011-migrar-postgresql/quickstart.md` para que ambos respaldos precedan al dry run y a la carga real.
-- [ ] T014 [US2] Leer el origen SQLite `server/.runtime-local/.sigep-local/grados.sqlite`, convertir `activo` y `obligatorio` de 0/1 a boolean y convertir fechas ISO 8601 con zona a timestamp, normalizando a UTC cuando el destino no conserva zona, en `server/scripts/migrar-datos.js`.
-- [ ] T015 [US2] Validar e informar en `server/scripts/migrar-datos.js` los conteos esperados de `usuarios` 7, `programas` 6, `estudiantes` 6, `plantillas_requisito` 6, `solicitudes` 12, `validaciones_requisito` 11, `documentos_solicitud` 17, `revisiones` 34, `historial_estados` 56 y `auditoria` 68, además de conversiones fallidas y discrepancias.
-- [ ] T016 [US2] Implementar `--dry-run` en `server/scripts/migrar-datos.js` para recorrer y validar el origen y emitir el informe sin escribir en PostgreSQL ni copiar archivos; documentar y mantener esta ejecución antes de la carga real en `specs/011-migrar-postgresql/quickstart.md`.
+- [X] T014 [US2] Leer el origen SQLite `server/.runtime-local/.sigep-local/grados.sqlite`, convertir `activo` y `obligatorio` de 0/1 a boolean y convertir fechas ISO 8601 con zona a timestamp, normalizando a UTC cuando el destino no conserva zona, en `server/scripts/migrar-datos.js`. **Evidencia**: lectura SQLite solo lectura y conversión en `loadSqlite()`/`convertir()`; prueba de booleanos y fecha ISO con zona en `server/scripts/migrar-datos.test.js`.
+- [ ] T015 [US2] Validar e informar en `server/scripts/migrar-datos.js` los conteos esperados de `usuarios` 7, `programas` 6, `estudiantes` 6, `plantillas_requisito` 6, `solicitudes` 12, `validaciones_requisito` 11, `documentos_solicitud` 17, `revisiones` 34, `historial_estados` 56 y `auditoria` 68, además de conversiones fallidas y discrepancias. **Evidencia parcial**: `TABLAS`, `report()` e `imprimir()` muestran esperados/origen/destino y hashes, y `--dry-run` detecta discrepancias de conteo. Sin embargo, `--dry-run` no ejecuta `convertir()` y la carga real informa solo el primer error de conversión, sin enumerar las filas/campos fallidos.
+- [ ] T016 [US2] Implementar `--dry-run` en `server/scripts/migrar-datos.js` para recorrer y validar el origen y emitir el informe sin escribir en PostgreSQL ni copiar archivos; documentar y mantener esta ejecución antes de la carga real en `specs/011-migrar-postgresql/quickstart.md`. **Evidencia parcial**: el modo de solo lectura y el orden previo a la carga están en `server/scripts/migrar-datos.js` y `specs/011-migrar-postgresql/quickstart.md`; falta validar las conversiones en el dry run y probar explícitamente que no produce escrituras ni copias.
 - [ ] T017 [US2] Calcular hashes deterministas por tabla para las filas de origen y destino en `server/scripts/migrar-datos.js`, además de comparar conteos; el script debe fallar e informar tabla y diferencia si cualquier hash no coincide.
 - [ ] T018 [US2] Implementar la carga real en el orden de dependencias, conservar IDs, sincronizar secuencias con `setval`, evitar duplicados al repetirla y ejecutar la verificación de conteos y hashes por tabla antes de declarar éxito en `server/scripts/migrar-datos.js`.
 - [ ] T019 [US2] Verificar los 17 nombres en `server/.runtime-local/.sigep-local/documentos`, copiar los disponibles a la carpeta de subidas configurada sin borrar originales y guardar solo el nombre en `rutaArchivo` desde `server/scripts/migrar-datos.js`; enumerar faltantes en el informe.
@@ -80,15 +80,15 @@
 
 **Independent Test**: Ejecutar cada suite con `SIGEP_TEST_DATABASE_URL`; comprobar que el helper crea/migra/limpia solo su schema. Confirmar que falta de URL o igualdad con `DATABASE_URL` aborta antes de conectar.
 
-- [ ] T023 [US3] Crear el helper de schemas PostgreSQL por suite, validación de URL, migración, cierre de conexiones y limpieza segura en `server/test-support/postgres-schema.js`.
-- [ ] T024 [P] [US3] Adaptar fixtures y preservar aserciones de solicitudes en `server/src/solicitudes.test.js` para usar el helper PostgreSQL.
-- [ ] T025 [P] [US3] Adaptar fixtures y preservar aserciones de identidad/secreto en `server/src/identidad-secreto.test.js` para usar el helper PostgreSQL.
-- [ ] T026 [P] [US3] Adaptar fixtures y preservar aserciones del limitador de identidad en `server/src/identidad-limitador.test.js` para usar el helper PostgreSQL.
-- [ ] T027 [P] [US3] Adaptar fixtures y preservar aserciones del catálogo en `server/src/catalogo-grados.test.js` para usar el helper PostgreSQL.
-- [ ] T028 [P] [US3] Adaptar fixtures y preservar aserciones de administración en `server/src/administracion.test.js` para usar el helper PostgreSQL.
-- [ ] T029 [P] [US3] Adaptar fixtures y preservar aserciones del listado de revisión en `server/src/revision-grados-listado.test.js` para usar el helper PostgreSQL.
-- [ ] T030 [P] [US3] Adaptar fixtures y preservar aserciones de acciones de revisión en `server/src/revision-grados-acciones.test.js` para usar el helper PostgreSQL.
-- [ ] T031 [P] [US3] Adaptar fixtures y preservar aserciones de identidad en `server/src/identidad.test.js` para usar el helper PostgreSQL.
+- [X] T023 [US3] Crear el helper de schemas PostgreSQL por suite, validación de URL, migración, cierre de conexiones y limpieza segura. **Evidencia**: implementado en la ruta efectiva `server/src/test/postgres-suite.js` (en lugar de la ruta prevista `server/test-support/postgres-schema.js`); cubierto por `server/src/test/postgres-suite.test.js`.
+- [X] T024 [P] [US3] Adaptar fixtures y preservar aserciones de solicitudes en `server/src/solicitudes.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
+- [X] T025 [P] [US3] Adaptar fixtures y preservar aserciones de identidad/secreto en `server/src/identidad-secreto.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
+- [X] T026 [P] [US3] Adaptar fixtures y preservar aserciones del limitador de identidad en `server/src/identidad-limitador.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
+- [X] T027 [P] [US3] Adaptar fixtures y preservar aserciones del catálogo en `server/src/catalogo-grados.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
+- [X] T028 [P] [US3] Adaptar fixtures y preservar aserciones de administración en `server/src/administracion.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
+- [X] T029 [P] [US3] Adaptar fixtures y preservar aserciones del listado de revisión en `server/src/revision-grados-listado.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
+- [X] T030 [P] [US3] Adaptar fixtures y preservar aserciones de acciones de revisión en `server/src/revision-grados-acciones.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
+- [X] T031 [P] [US3] Adaptar fixtures y preservar aserciones de identidad en `server/src/identidad.test.js` para usar el helper PostgreSQL. **Evidencia**: usa `crearBasePostgresSuite`; `npm test` contra PostgreSQL pasa (verificación reportada por el usuario).
 - [ ] T032 [US3] Configurar el job de GitHub Actions con PostgreSQL 18.7, health check y `SIGEP_TEST_DATABASE_URL` en `.github/workflows/`.
 - [ ] T033 [US3] Registrar los resultados observados de diferencias de búsqueda y enums en `specs/011-migrar-postgresql/research.md` y reflejarlos en las pruebas afectadas sin cambiar la lógica productiva.
 
@@ -112,7 +112,7 @@
 
 **Purpose**: Cerrar validación global, seguridad de configuración e integridad del alcance.
 
-- [ ] T040 Ejecutar las ocho suites Jest y revisar el reporte de cobertura con PostgreSQL mediante `server/package.json` y `server/jest.config.js`.
+- [X] T040 Ejecutar las ocho suites Jest y revisar el reporte de cobertura con PostgreSQL mediante `server/package.json` y `server/jest.config.js`. **Evidencia**: `npm test` contra PostgreSQL pasa, según verificación reportada por el usuario.
 - [ ] T041 Ejecutar la secuencia de respaldo, dry run y migración real de `specs/011-migrar-postgresql/quickstart.md` en un entorno PostgreSQL desechable; confirmar conteos, hashes por tabla, ausencia de duplicados, archivos y autenticación de la cuenta migrada.
 - [ ] T042 Revisar el diff para confirmar que `client/` y la lógica de negocio de rutas del servidor permanecen sin cambios.
 
