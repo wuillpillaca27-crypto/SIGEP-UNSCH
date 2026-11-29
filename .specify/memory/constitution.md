@@ -3,7 +3,7 @@ Cambio de versión: 1.3.0 → 1.4.0
 Principios modificados: ninguno; se conservan sin cambios todos los principios vigentes.
 Secciones añadidas: Infraestructura (herramientas sin costo no aprobado, ejecución local con Docker, gestión de secretos, verificación de infraestructura en GitHub Actions y observabilidad obligatoria de la API).
 Secciones eliminadas: ninguna.
-Pendientes: ninguno derivado de esta enmienda.
+Pendientes: ninguno derivado de esta enmienda. Heredados de v1.3.0: ejecutar y documentar la migración de datos SQLite y sus documentos según specs/011-migrar-postgresql; validar el despliegue institucional y su plan de recuperación.
 --->
 # Constitución de SIGEP-UNSCH
 
