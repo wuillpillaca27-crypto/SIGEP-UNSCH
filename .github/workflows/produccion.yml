@@ -1,0 +1,44 @@
+name: Producción
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  despliegue-local:
+    name: Producción · imágenes y humo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Validar el Compose con la plantilla sin secretos
+        run: docker compose --env-file .env.prod.example -f docker-compose.prod.yml config --quiet
+      - name: Generar secretos efímeros
+        run: node generar-secretos.js
+      - name: Construir y levantar
+        run: docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build --wait
+      - name: Verificación de humo
+        run: node verificar.js http://localhost:8080
+      - name: Probar un respaldo inmediato
+        run: |
+          docker compose --env-file .env.prod -f docker-compose.prod.yml restart respaldo
+          sleep 10
+          ls respaldos | grep -E '^sigep-.*\.dump$'
+      - name: Registros si falla
+        if: failure()
+        run: docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail 80
+      - name: Limpiar
+        if: always()
+        run: docker compose --env-file .env.prod -f docker-compose.prod.yml down --volumes --remove-orphans

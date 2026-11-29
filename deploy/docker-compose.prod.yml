@@ -1,0 +1,139 @@
+# SIGEP en producción. Uso (desde deploy/):
+#   node generar-secretos.js
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build --wait
+name: sigep
+
+services:
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sigep
+      POSTGRES_USER: sigep
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta node generar-secretos.js}
+    volumes:
+      - datos-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sigep -d sigep"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Aplica las migraciones de Prisma y termina; la API espera a que acabe bien.
+  migraciones:
+    build:
+      context: ../server
+      target: construccion
+    command: ["node", "scripts/inicializar-base.js"]
+    environment:
+      DATABASE_URL: postgresql://sigep:${POSTGRES_PASSWORD}@postgres:5432/sigep
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ../server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8000"
+      DATABASE_URL: postgresql://sigep:${POSTGRES_PASSWORD}@postgres:5432/sigep
+      REDIS_URL: redis://redis:6379
+      SIGEP_JWT_SECRET: ${SIGEP_JWT_SECRET:?Ejecuta node generar-secretos.js}
+      CLIENT_ORIGINS: ${SIGEP_ORIGEN_PUBLICO:?Define SIGEP_ORIGEN_PUBLICO}
+      SIGEP_TRUST_PROXY: "1"
+      SIGEP_UPLOAD_DIR: /app/uploads/documentos
+    volumes:
+      - documentos:/app/uploads/documentos
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  client:
+    build:
+      context: ../client
+      args:
+        SIGEP_API_URL: http://api:8000/api
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  nginx:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    ports:
+      - "${SIGEP_PUERTO_HTTP:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      client:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-salud"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  # Respaldo diario de la base y de los documentos; conserva los últimos 7 días.
+  respaldo:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: sigep
+      PGDATABASE: sigep
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      SIGEP_RESPALDO_CADA_SEGUNDOS: ${SIGEP_RESPALDO_CADA_SEGUNDOS:-86400}
+    volumes:
+      - ./respaldos:/respaldos
+      - documentos:/documentos:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        while true; do
+          marca=$$(date +%Y%m%d-%H%M%S)
+          pg_dump --no-owner --format=custom --file="/respaldos/sigep-$$marca.dump"
+          tar -czf "/respaldos/documentos-$$marca.tar.gz" -C /documentos .
+          find /respaldos -name 'sigep-*.dump' -mtime +7 -delete
+          find /respaldos -name 'documentos-*.tar.gz' -mtime +7 -delete
+          echo "{\"nivel\":\"info\",\"evento\":\"respaldo\",\"marca\":\"$$marca\"}"
+          sleep "$$SIGEP_RESPALDO_CADA_SEGUNDOS"
+        done
+
+volumes:
+  datos-postgres:
+  documentos:

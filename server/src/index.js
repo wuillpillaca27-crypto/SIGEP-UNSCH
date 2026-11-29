@@ -35,6 +35,9 @@ const erroresBaseDatos = new Set([
 ]);
 
 app.disable("x-powered-by");
+// Detrás de Nginx, req.ip debe ser la IP del usuario y no la del proxy (limitador de login).
+const proxies = process.env.SIGEP_TRUST_PROXY;
+if (proxies) app.set("trust proxy", /^\d+$/.test(proxies) ? Number(proxies) : proxies);
 registrarObservabilidad(app);
 app.use(cors({ origin: origenes }));
 app.use("/api", (req, res, next) => {
