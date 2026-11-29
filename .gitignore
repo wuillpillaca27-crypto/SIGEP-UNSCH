@@ -7,3 +7,6 @@ server/coverage/
 *.zip
 
 server/uploads/
+
+!deploy/.env.prod.example
+deploy/respaldos/

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   ...(process.env.SIGEP_DEMO_CLIENT === "1" ? { distDir: ".next-demo" } : {}),
+  // La imagen Docker de producción usa la salida autónoma (solo server.js y dependencias mínimas).
+  ...(process.env.SIGEP_SALIDA_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   async rewrites() {
     const configurado = process.env.SIGEP_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api";
     const api = new URL(configurado);
