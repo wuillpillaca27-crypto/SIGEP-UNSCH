@@ -1,6 +1,7 @@
 # SIGEP en producción. Uso (desde deploy/):
 #   node generar-secretos.js
 #   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build --wait
+# Con Prometheus y Grafana: añade --profile observabilidad antes de "up".
 name: sigep
 
 services:
@@ -113,6 +114,7 @@ services:
       PGUSER: sigep
       PGDATABASE: sigep
       PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: America/Lima
       SIGEP_RESPALDO_CADA_SEGUNDOS: ${SIGEP_RESPALDO_CADA_SEGUNDOS:-86400}
     volumes:
       - ./respaldos:/respaldos
@@ -134,6 +136,80 @@ services:
           sleep "$$SIGEP_RESPALDO_CADA_SEGUNDOS"
         done
 
+  # ── Observabilidad (perfil opcional "observabilidad") ─────────────────────
+  # Prometheus y Grafana solo escuchan en 127.0.0.1: en un servidor se accede por túnel SSH.
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observabilidad/alertas.yml:/etc/prometheus/alertas.yml:ro
+      - datos-prometheus:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:latest
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://sigep:${POSTGRES_PASSWORD}@postgres:5432/sigep?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Ejecuta node generar-secretos.js para completar .env.prod}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/sigep-api.json
+    volumes:
+      - ./observabilidad/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilidad/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - datos-grafana:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
 volumes:
   datos-postgres:
   documentos:
+  datos-prometheus:
+  datos-grafana:

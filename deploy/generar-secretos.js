@@ -2,7 +2,7 @@
 // Crea deploy/.env.prod con secretos aleatorios. Nunca se versiona (.gitignore ignora .env*).
 // Uso: node generar-secretos.js [--origen https://sigep.ejemplo.edu.pe] [--puerto 80] [--forzar]
 const { randomBytes } = require("node:crypto");
-const { existsSync, mkdirSync, writeFileSync } = require("node:fs");
+const { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 
 const destino = resolve(__dirname, ".env.prod");
@@ -15,10 +15,19 @@ const origen = argumento("origen", puerto === "80" ? "http://localhost" : `http:
 
 if (!/^\d{1,5}$/.test(puerto)) throw new Error("--puerto debe ser numérico.");
 if (!/^https?:\/\/[^/\s?#]+$/.test(origen)) throw new Error("--origen debe ser como https://dominio (sin ruta ni barra final).");
+// Claves que versiones nuevas del despliegue pueden necesitar; se agregan sin tocar las existentes.
+const completables = { GRAFANA_ADMIN_PASSWORD: () => randomBytes(18).toString("base64url") };
+
 if (existsSync(destino) && !process.argv.includes("--forzar")) {
-  console.error("Ya existe deploy/.env.prod. No se sobrescribe: cambiar la contraseña rompería el acceso a la base existente.");
-  console.error("Si de verdad quieres regenerarlo (base nueva), usa --forzar.");
-  process.exit(1);
+  const actual = readFileSync(destino, "utf8");
+  const faltantes = Object.keys(completables).filter((clave) => !new RegExp(`^${clave}=`, "m").test(actual));
+  if (!faltantes.length) {
+    console.log("deploy/.env.prod ya existe y está completo. No se modifica (usa --forzar solo para una base nueva).");
+    process.exit(0);
+  }
+  appendFileSync(destino, `${actual.endsWith("\n") ? "" : "\n"}${faltantes.map((c) => `${c}=${completables[c]()}`).join("\n")}\n`);
+  console.log(`deploy/.env.prod completado con: ${faltantes.join(", ")}. Los valores existentes no cambiaron.`);
+  process.exit(0);
 }
 
 const contenido = [
@@ -28,6 +37,7 @@ const contenido = [
   `SIGEP_ORIGEN_PUBLICO=${origen}`,
   `SIGEP_PUERTO_HTTP=${puerto}`,
   "SIGEP_RESPALDO_CADA_SEGUNDOS=86400",
+  ...Object.entries(completables).map(([clave, generar]) => `${clave}=${generar()}`),
   "",
 ].join("\n");
 writeFileSync(destino, contenido, { mode: 0o600 });
