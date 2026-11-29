@@ -36,11 +36,18 @@
 
 **Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
 
-## Constitution Check
+## Verificación de conformidad con la constitución
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*Puerta obligatoria: validar antes de la investigación de Fase 0 y repetir después del diseño de Fase 1.*
 
-[Gates determined based on constitution file]
+- [ ] La propuesta respeta la especificación primero y conserva los contratos, la arquitectura y el alcance aprobados.
+- [ ] Las herramientas y servicios son gratuitos o de código abierto; cualquier servicio que pueda generar cobros cuenta con aprobación explícita.
+- [ ] Los componentes de infraestructura pueden ejecutarse y verificarse localmente con Docker antes de desplegarse en la nube.
+- [ ] No se versionan secretos ni archivos `.env`; la configuración de ejemplo usa únicamente `.env.example` sin secretos.
+- [ ] Cada componente de infraestructura incluido tiene una verificación automatizada prevista en GitHub Actions.
+- [ ] La API incluye métricas y logs suficientes para observar su operación.
+- [ ] Se cumplen los requisitos de seguridad, datos, accesibilidad y verificación definidos por la constitución.
+- [ ] Se justifican los cambios de stack o dependencias y se identifican migraciones, pruebas y evidencia de aceptación.
 
 ## Project Structure
 
@@ -105,7 +112,7 @@ directories captured above]
 
 ## Complexity Tracking
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+> **Completar solo si la verificación de conformidad detecta incumplimientos que deban justificarse.**
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|

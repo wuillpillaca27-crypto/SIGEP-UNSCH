@@ -1,9 +1,9 @@
 <!-- Sync Impact Report
-Cambio de versión: 1.2.0 → 1.3.0
-Principios modificados: Stack y dependencias (PostgreSQL mediante PrismaPg como persistencia del server); Base de datos (migraciones versionadas, respaldo y reconciliación antes de trasladar SQLite).
-Secciones añadidas: ninguna.
+Cambio de versión: 1.3.0 → 1.4.0
+Principios modificados: ninguno; se conservan sin cambios todos los principios vigentes.
+Secciones añadidas: Infraestructura (herramientas sin costo no aprobado, ejecución local con Docker, gestión de secretos, verificación de infraestructura en GitHub Actions y observabilidad obligatoria de la API).
 Secciones eliminadas: ninguna.
-Pendientes: ejecutar y documentar la migración de datos SQLite y sus documentos según specs/011-migrar-postgresql; validar el despliegue institucional y su plan de recuperación.
+Pendientes: ninguno derivado de esta enmienda.
 --->
 # Constitución de SIGEP-UNSCH
 
@@ -55,6 +55,10 @@ Usar `docs/legacy/openspec/api-contracts.md` y `docs/legacy/openspec/data-models
 
 Respetar la arquitectura documentada en `docs/01-analisis-de-sistema` a `docs/04-modelo-c4`. Antes de implementar un cambio arquitectónico, actualizar los documentos correspondientes; si alguno todavía no existe, crearlo antes de implementar el cambio.
 
+## Infraestructura
+
+Usar únicamente herramientas gratuitas o de código abierto. Ningún servicio que pueda generar cobros se incorporará ni utilizará sin aprobación explícita. Todo componente debe poder ejecutarse y verificarse localmente con Docker antes de cualquier despliegue en la nube. Nunca versionar secretos ni archivos `.env`; solo se permiten plantillas `.env.example` sin valores secretos. Cada componente de infraestructura debe contar con una verificación automatizada en GitHub Actions. La API debe emitir métricas y logs para que su operación sea observable.
+
 ## Idioma
 
 Redactar las especificaciones y la documentación del proyecto en español.
@@ -63,4 +67,4 @@ Redactar las especificaciones y la documentación del proyecto en español.
 
 La constitución rige las decisiones y revisiones del proyecto. Toda enmienda debe conservar los principios vigentes salvo que una modificación explícita los cambie, documentar su impacto y actualizar la versión según SemVer: MAJOR para cambios incompatibles, MINOR para principios o secciones nuevas y PATCH para correcciones editoriales sin cambio de sentido. Antes de cerrar cada tarea, revisar su conformidad con estos principios y registrar la evidencia de verificación.
 
-**Versión** 1.3.0 · **Ratificada** 2026-11-20 · **Última enmienda** 2026-11-26
+**Versión** 1.4.0 · **Ratificada** 2026-11-20 · **Última enmienda** 2026-11-29
