@@ -1,64 +1,63 @@
-﻿# Ejecuta TODAS las pruebas de SIGEP como en GitHub Actions y guarda los reportes en .\reportes
-# Uso: powershell -ExecutionPolicy Bypass -File .\probar-todo.ps1   (opcional: -SinApi)
-param([switch]$SinApi)
-$ErrorActionPreference = "Continue"
+﻿$ErrorActionPreference = "Continue"
 $raiz = $PSScriptRoot
-$reportes = Join-Path $raiz "reportes"
-New-Item -ItemType Directory -Force $reportes | Out-Null
-$resultados = [ordered]@{}
+$rep  = Join-Path $raiz "reportes"
+New-Item -ItemType Directory -Force -Path $rep | Out-Null
+Remove-Item Env:SIGEP_DEMOSTRACION, Env:SIGEP_LOGIN_LIMITE -ErrorAction SilentlyContinue
+$bin = Join-Path $env:LOCALAPPDATA "Programs\DockerDesktop\resources\bin"
+if ((Test-Path $bin) -and ($env:Path -notlike "*$bin*")) { $env:Path = "$bin;$env:Path" }
 
-Remove-Item Env:SIGEP_DEMOSTRACION -ErrorAction SilentlyContinue
-Remove-Item Env:SIGEP_LOGIN_LIMITE -ErrorAction SilentlyContinue
-$docker = Join-Path $env:LOCALAPPDATA "Programs\DockerDesktop\resources\bin"
-if ((Test-Path $docker) -and ($env:Path -notlike "*$docker*")) { $env:Path += ";$docker" }
+$res = [ordered]@{}
+$script:pausados  = @()
+$script:detenidos = @()
 
-$deploy = Join-Path $raiz "deploy"
-$stackEncendido = $false
-if (Get-Command docker -ErrorAction SilentlyContinue) {
-  $activos = docker ps --filter "label=com.docker.compose.project=sigep" -q 2>$null
-  if ($activos) {
-    $stackEncendido = $true
-    Write-Host "`n== Pausando el stack de produccion mientras se prueba ==" -ForegroundColor Yellow
-    Push-Location $deploy
-    docker compose --env-file .env.prod -f docker-compose.prod.yml --profile observabilidad stop | Out-Null
-    Pop-Location
-  }
-}
-
-function Ejecutar($nombre, $carpeta, [scriptblock]$accion) {
+function Correr($nombre, $carpeta, [string]$comando, $archivo) {
   Write-Host "`n== $nombre ==" -ForegroundColor Cyan
   Push-Location (Join-Path $raiz $carpeta)
-  & $accion
-  $resultados[$nombre] = ($LASTEXITCODE -eq 0)
-  Pop-Location
+  try {
+    if ($archivo) { cmd /c "$comando 2>&1" | Tee-Object -FilePath (Join-Path $rep $archivo) }
+    else          { cmd /c "$comando" }
+    $res[$nombre] = ($LASTEXITCODE -eq 0)
+  } catch { $res[$nombre] = $false } finally { Pop-Location }
+}
+
+function ConPuerto([string[]]$puertos) {
+  foreach ($l in (docker ps --format "{{.ID}}|{{.Names}}|{{.Ports}}")) {
+    $id, $nom, $p = $l -split "\|", 3
+    foreach ($x in $puertos) { if ($p -match ":$x->") { [pscustomobject]@{Id=$id; Nombre=$nom}; break } }
+  }
 }
 
 try {
-  Ejecutar "Jest server" "server" { npm test -- --json --outputFile="$reportes\jest-server.json" }
-  Ejecutar "Jest client" "client" { npm test -- --json --outputFile="$reportes\jest-client.json" }
-  if (-not $SinApi) {
-    if (Get-Command docker -ErrorAction SilentlyContinue) {
-      Ejecutar "Newman" "server" { npm run test:api:newman *> "$reportes\newman.txt" }
-      Ejecutar "k6 humo" "server" { npm run test:api:humo *> "$reportes\k6-humo.txt" }
-      Ejecutar "k6 limitador" "server" { npm run test:api:limitador *> "$reportes\k6-limitador.txt" }
-    } else {
-      Write-Host "Docker no esta disponible: se omiten Newman y k6." -ForegroundColor Yellow
-    }
-  }
-} finally {
-  if ($stackEncendido) {
-    Write-Host "`n== Reanudando el stack de produccion ==" -ForegroundColor Yellow
-    Push-Location $deploy
-    docker compose --env-file .env.prod -f docker-compose.prod.yml --profile observabilidad start | Out-Null
-    Pop-Location
-  }
+  # 1) Pausar contenedores que no son la BD de pruebas (evita carga durante Jest)
+  $bd = @(ConPuerto "55432" | ForEach-Object Id)
+  $script:pausados = @(docker ps -q | Where-Object { $bd -notcontains $_ })
+  if ($script:pausados.Count) { docker pause $script:pausados | Out-Null }
+
+  Correr "Jest server" "server" "npm test -- --json --outputFile=$rep\jest-server.json" $null
+  Correr "Jest client" "client" "npm test -- --json --outputFile=$rep\jest-client.json" $null
+
+  # 2) Liberar puertos 55432 y 18000 para el entorno Docker de pruebas
+  $ocupan = @(ConPuerto "55432","18000")
+  foreach ($c in $ocupan) { Write-Host "Deteniendo temporalmente $($c.Nombre) (usa el puerto de pruebas)" -ForegroundColor Yellow }
+  if ($ocupan.Count) { docker stop ($ocupan | ForEach-Object Id) | Out-Null; $script:detenidos = @($ocupan | ForEach-Object Id) }
+  $pend = @($script:pausados | Where-Object { $script:detenidos -notcontains $_ })
+
+  Correr "Newman"       "server" "npm run test:api:newman"    "newman.txt"
+  Correr "k6 humo"      "server" "npm run test:api:humo"      "k6-humo.txt"
+  Correr "k6 limitador" "server" "npm run test:api:limitador" "k6-limitador.txt"
+}
+finally {
+  if ($script:detenidos.Count) { docker start $script:detenidos | Out-Null }
+  $quedan = @($script:pausados | Where-Object { $script:detenidos -notcontains $_ })
+  if ($quedan.Count) { docker unpause $quedan | Out-Null }
 }
 
 Write-Host "`n================ RESUMEN ================"
-foreach ($nombre in $resultados.Keys) {
-  if ($resultados[$nombre]) { Write-Host "  [OK]    $nombre" -ForegroundColor Green }
-  else { Write-Host "  [FALLA] $nombre" -ForegroundColor Red }
+$falla = $false
+foreach ($k in $res.Keys) {
+  if ($res[$k]) { Write-Host "  [OK]    $k" -ForegroundColor Green }
+  else          { Write-Host "  [FALLA] $k" -ForegroundColor Red; $falla = $true }
 }
-Write-Host "`nReportes en: $reportes"
+Write-Host "`nReportes en: $rep"
 Write-Host "Cobertura:   server\coverage\lcov-report\index.html y client\coverage\lcov-report\index.html"
-if ($resultados.Values -contains $false) { exit 1 }
+if ($falla) { exit 1 } else { exit 0 }
