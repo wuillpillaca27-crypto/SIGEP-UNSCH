@@ -10,3 +10,5 @@ server/uploads/
 
 !deploy/.env.prod.example
 deploy/respaldos/
+
+reportes/
