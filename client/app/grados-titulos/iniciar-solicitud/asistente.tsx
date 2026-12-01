@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { authService } from "../../services/auth.service";
 import {
   cargarDocumento,
   descargarDocumento,
@@ -18,6 +19,7 @@ import styles from "../orientacion.module.css";
 import visual from "./asistente.module.css";
 
 const pasos = ["Datos personales", "Programa académico", "Requisitos académicos", "Documentos", "Confirmación"];
+const esperaCierreMs = 5_000;
 const navegarAlLogin = (destino: string) => window.location.replace(destino);
 
 function destinoLogin(codigo?: string) {
@@ -137,11 +139,28 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
     else setMensaje("Borrador guardado. Puedes retomarlo desde Mis Trámites.");
   }
 
+  async function ingresarConOtraCuenta() {
+    const destino = destinoLogin();
+    let temporizador: ReturnType<typeof setTimeout> | undefined;
+    // No se libera: la página se abandona aunque falle el cierre.
+    setOcupado(true);
+    try {
+      await Promise.race([
+        authService.logout(),
+        new Promise<void>((resolver) => { temporizador = setTimeout(resolver, esperaCierreMs); }),
+      ]);
+    } catch { /* El login se abre también si no se pudo cerrar la sesión. */ }
+    finally { clearTimeout(temporizador); }
+    navegar(destino);
+  }
+
   if (cargando) return <section className={styles.panel} role="status">Verificando sesión y programas asociados a tu matrícula…</section>;
 
   const programaRegistrado = opciones?.programaRegistrado;
+  // La dirección puede conservar un programa de otra cuenta; ese no debe ocultar un bloqueo propio.
+  const programaPropio = opciones?.matriculas?.some((item) => String(item.id) === programaId);
   const bloqueada = opciones?.matriculas?.find((item) => item.motivo &&
-    (!programaId || String(item.id) === programaId) &&
+    (!programaPropio || String(item.id) === programaId) &&
     (seleccion ? item.claveTramite === seleccion : esCertificacion(item.claveTramite) === certificaciones));
   const motivo = bloqueada?.motivo ?? opciones?.motivo;
   const textoMotivo = motivo ? motivos[motivo](bloqueada?.nombre ?? programaRegistrado?.nombre ?? "registrado") : "";
@@ -164,9 +183,11 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
           <p>{textoMotivo || (programaRegistrado && (opciones.matriculas?.length ?? 1) === 1
             ? `Tu programa registrado es ${programaRegistrado.nombre}.` : "No hay una matrícula habilitada para el trámite seleccionado.")}</p>
           {!!alternativas?.length && <ul>{alternativas.map((item) => <li key={`${item.programa.id}/${item.clave}`}>
-            <Link href={rutaSolicitud(item.clave, item.programa.id)}>{item.nombre} · {item.programa.nombre}</Link>
+            {ocupado ? <>{item.nombre} · {item.programa.nombre}</>
+              : <Link href={rutaSolicitud(item.clave, item.programa.id)}>{item.nombre} · {item.programa.nombre}</Link>}
           </li>)}</ul>}
           <Link href="/ayuda">Solicitar orientación</Link>
+          {!textoMotivo && <button type="button" disabled={ocupado} onClick={() => void ingresarConOtraCuenta()}>Ingresar con otra cuenta</button>}
         </div>
       )}
       {perfil && perfil.rol !== "estudiante" && <Link href="/ayuda">Solicitar orientación</Link>}
