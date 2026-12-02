@@ -2,14 +2,14 @@
 // Requiere un contenedor api recién creado sin SIGEP_LOGIN_LIMITE.
 import http from "k6/http";
 import { check, fail } from "k6";
-import { BASE_URL } from "./api.js";
+import { API } from "./api.js";
 
 export const options = { vus: 1, iterations: 1, thresholds: { checks: ["rate==1"] } };
 
 export default function () {
   const estados = [];
   for (let intento = 1; intento <= 11; intento += 1) {
-    const respuesta = http.post(`${BASE_URL}/api/auth/login`,
+    const respuesta = http.post(`${API}/auth/login`,
       JSON.stringify({ dni: "99999999", password: "clave-incorrecta-de-prueba" }),
       { headers: { "Content-Type": "application/json" }, tags: { name: "POST /api/auth/login", fase: "limitador" } });
     estados.push(respuesta.status);

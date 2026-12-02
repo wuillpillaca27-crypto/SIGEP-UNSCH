@@ -9,7 +9,22 @@ on:
         required: true
         default: carga
         type: choice
-        options: [carga, estres]
+        options: [carga, estres, capacidad]
+      replicas:
+        description: "Réplicas de la API (1-8)"
+        required: false
+        default: "1"
+        type: string
+      procesos:
+        description: "Procesos por réplica (1-4)"
+        required: false
+        default: "1"
+        type: string
+      destino:
+        description: "Solo capacidad: URL de un servidor de pruebas aislado (vacío = Docker en el ejecutor). Nunca producción."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -66,13 +81,14 @@ jobs:
       - name: 429 en el undécimo intento
         run: node tests/ejecutar.js limitador --instalar
 
-  api-k6-bajo-demanda:
-    name: API · k6 ${{ inputs.perfil }}
-    if: github.event_name == 'workflow_dispatch'
+  # Spec 031: limitador, revocación, caché, documentos y reparto con 2 réplicas × 2 procesos en cada PR.
+  api-replicas:
+    name: API · réplicas y procesos
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     env:
-      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.perfil }}
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-replicas
     steps:
       - uses: actions/checkout@v7
         with:
@@ -80,5 +96,51 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: k6 ${{ inputs.perfil }}
-        run: node tests/ejecutar.js ${{ inputs.perfil }} --instalar
+      - name: Validar el Compose de pruebas (con observabilidad y 8 réplicas)
+        run: SIGEP_API_REPLICAS=8 docker compose -f server/docker-compose.test.yml --profile observabilidad config --quiet
+      - name: Protecciones compartidas entre réplicas
+        run: node tests/ejecutar.js replicas --replicas 2 --procesos 2 --instalar
+
+  api-k6-bajo-demanda:
+    name: API · k6 ${{ inputs.perfil }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.perfil }}
+      # Las entradas se pasan por variables de entorno, nunca interpoladas en el script.
+      PERFIL: ${{ inputs.perfil }}
+      REPLICAS: ${{ inputs.replicas }}
+      PROCESOS: ${{ inputs.procesos }}
+      DESTINO: ${{ inputs.destino }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: k6 ${{ inputs.perfil }} en Docker
+        if: inputs.destino == ''
+        run: node tests/ejecutar.js "$PERFIL" --replicas "$REPLICAS" --procesos "$PROCESOS" --instalar
+      - name: k6 capacidad contra el servidor de pruebas aislado
+        if: inputs.destino != ''
+        env:
+          SIGEP_CAPACIDAD_CUENTAS: ${{ secrets.SIGEP_CAPACIDAD_CUENTAS }}
+        run: |
+          if [ "$PERFIL" != "capacidad" ]; then echo "destino solo se admite con capacidad" >&2; exit 2; fi
+          if [ -z "$SIGEP_CAPACIDAD_CUENTAS" ]; then echo "Falta el secreto SIGEP_CAPACIDAD_CUENTAS" >&2; exit 2; fi
+          carpeta="$(mktemp -d)"; chmod 700 "$carpeta"
+          trap 'rm -rf "$carpeta"' EXIT
+          printf '%s' "$SIGEP_CAPACIDAD_CUENTAS" | base64 -d > "$carpeta/cuentas.tsv"; chmod 600 "$carpeta/cuentas.tsv"
+          node tests/ejecutar.js capacidad --destino "$DESTINO" --cuentas "$carpeta/cuentas.tsv"
+      - name: Resumen de capacidad (sin credenciales)
+        if: always() && inputs.perfil == 'capacidad'
+        uses: actions/upload-artifact@v7
+        with:
+          name: resumen-capacidad
+          path: server/.sigep-local/pruebas-api/resumen-capacidad-*.json
+          if-no-files-found: ignore
+      - name: Limpiar
+        if: always() && inputs.destino == ''
+        run: docker compose -p "sigep-pruebas-${RUN_ID}" -f server/docker-compose.test.yml --profile observabilidad down --volumes --remove-orphans

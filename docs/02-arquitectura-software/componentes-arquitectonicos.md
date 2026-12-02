@@ -20,17 +20,23 @@ Este catálogo identifica componentes por sus archivos y límites observables. N
 | Almacenamiento de documentos | Entidad `DocumentoSolicitud` conserva ruta interna y metadatos; los módulos de solicitud/revisión validan acceso antes de servir archivos. | `server/prisma/schema.prisma`, `server/src/solicitudes.js`, `server/src/revision-grados.js`. |
 | Servicio externo Google OAuth | Proveedor OAuth usado por el flujo Google cuando la integración está configurada. | Dependencia/import `google-auth-library` en `server/package.json`, `server/src/identidad-google.js`. |
 
+| Estado efímero compartido | Limitador de login (10 por minuto e IP), limitador de orientación (20 por minuto e IP) y sesiones revocadas en Redis, con respaldo en memoria si Redis falla. | `server/src/almacen-efimero.js`, `server/src/orientacion.js`; specs 027 y 031. |
+| Caché de consultas | Respuestas de catálogo y de opciones de trámite por persona en Redis, 60 s por defecto (`SIGEP_CACHE_TTL`), y perfil de la sesión, 15 s (`SIGEP_CACHE_SESION_TTL`), invalidadas por generación tras cada modificación de administración; sin Redis se consulta la base. | `server/src/cache-consultas.js`; spec 031. |
+| Procesos de la API | Con `SIGEP_API_PROCESOS` > 1, un proceso principal crea y repone trabajadores `node:cluster` y agrega sus métricas. | `server/src/procesos.js`, `server/src/middleware/observabilidad.js`; spec 031. |
+| Presupuesto de conexiones | Valida `SIGEP_DB_POOL` y que réplicas × procesos × pool no supere los clientes de PgBouncer. | `server/src/conexiones.js`; spec 031. |
+
 ### Límites y seguridad visibles
 
 - La composición HTTP y el manejador global de errores se encuentran en `server/src/index.js`.
 - Las funciones registradoras tienen firmas distintas y pueden añadir rutas directas a `app` o montar un `Router` con un prefijo.
 - El acceso a datos Prisma está integrado en los módulos que implementan las operaciones; no se observó una capa `repository`/`service` independiente en el servidor.
 - La protección por sesión, rol y titularidad está distribuida entre identidad y los módulos de solicitudes, revisión y administración. El nivel exacto se debe leer por operación.
-- `server/src/lib/`, `server/src/middleware/` y `server/src/routes/` están vacías en el estado inspeccionado; no se catalogan como componentes implementados.
+- `server/src/middleware/observabilidad.js` registra logs y métricas (spec 026/029); `server/src/lib/` y `server/src/routes/` siguen vacías.
+- La API puede ejecutarse con varias réplicas y procesos; ningún componente guarda estado de sesión propio fuera de Redis y PostgreSQL (spec 031).
 
 ## Objetivo Sprint 2
 
-Una futura descomposición por capas, un subsistema de caché y documentación Swagger/OpenAPI podrían añadirse si el equipo los aprueba. No aparecen como nodos actuales ni se asignan endpoints o responsabilidades no existentes.
+Una futura descomposición por capas podría añadirse si el equipo la aprueba; la caché de consultas y Swagger/OpenAPI ya existen. No aparecen como nodos actuales ni se asignan endpoints o responsabilidades no existentes.
 
 ## Trazabilidad y fuentes
 

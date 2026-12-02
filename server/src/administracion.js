@@ -2,6 +2,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const { tipoPorPrograma } = require("./solicitudes");
 const { facultadesDemostracion, requisitosVisibles } = require("./datos-demostracion");
+const { crearCacheConsultas } = require("./cache-consultas");
 
 const programas = { id: true, nombre: true, tipo: true, facultad: true, activo: true };
 const usuarios = { id: true, nombres: true, apellidos: true, dni: true, email: true, rol: true, activo: true };
@@ -20,12 +21,23 @@ function datosMatricula({ estadoAcad, fechaInicio, fechaFin, habilitadoTramites 
   return { estadoAcad, fechaInicio: inicio, fechaFin: fin, habilitadoTramites };
 }
 
-function registrarAdministracion(app, prisma, autenticar) {
+function registrarAdministracion(app, prisma, autenticar, cache = crearCacheConsultas()) {
   const router = express.Router();
   app.use("/api/administracion", autenticar, router);
   router.use((req, res, next) => {
     if (!["administrador", "operador"].includes(req.usuario.rol)) return res.status(403).json({ error: "Acceso restringido" });
     next();
+  });
+  // Toda modificación correcta invalida la caché de catálogos y opciones antes de responder (spec 031).
+  router.use((req, res, next) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+    const responder = res.json.bind(res);
+    res.json = (cuerpo) => {
+      if (res.statusCode >= 400) return responder(cuerpo);
+      cache.invalidar().finally(() => responder(cuerpo));
+      return res;
+    };
+    return next();
   });
 
   const soloAdmin = (req, res, next) => req.usuario.rol === "administrador"

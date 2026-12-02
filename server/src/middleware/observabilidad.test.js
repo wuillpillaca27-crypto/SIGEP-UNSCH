@@ -78,3 +78,51 @@ describe("observabilidad de la API", () => {
     expect(await respuesta.text()).not.toContain("detalle interno");
   });
 });
+
+describe("observabilidad con varios procesos (spec 031)", () => {
+  async function levantarCon(opciones) {
+    const registro = new client.Registry();
+    const app = express();
+    registrarObservabilidad(app, { registro, escribir: () => {}, ...opciones });
+    app.get("/api/salud", (_req, res) => res.json({ ok: true }));
+    const servidor = await new Promise((listo) => { const s = app.listen(0, "127.0.0.1", () => listo(s)); });
+    const base = `http://127.0.0.1:${servidor.address().port}`;
+    return { registro, servidor, base };
+  }
+
+  test("cuenta las peticiones por proceso sin cambiar las métricas de la spec 029", async () => {
+    const ctx = await levantarCon({ proceso: "3" });
+    try {
+      await (await fetch(`${ctx.base}/api/salud`)).text();
+      await new Promise((l) => setImmediate(l));
+      const cuerpo = await (await fetch(`${ctx.base}/metrics`)).text();
+      expect(serie(cuerpo, "sigep_peticiones_por_proceso_total", { proceso: "3" })).toMatch(/ 1$/);
+      expect(serie(cuerpo, "sigep_http_peticiones_total", { metodo: "GET", ruta: "/api/salud", estado: "200" })).toBeDefined();
+    } finally {
+      ctx.servidor.close();
+    }
+  });
+
+  test("en un trabajador, /metrics devuelve las métricas agregadas que envía el principal", async () => {
+    const pedirAgregadas = jest.fn(async () => "sigep_agregado_total 42\n");
+    const ctx = await levantarCon({ proceso: "2", pedirAgregadas });
+    try {
+      const respuesta = await fetch(`${ctx.base}/metrics`);
+      expect(respuesta.status).toBe(200);
+      expect(await respuesta.text()).toBe("sigep_agregado_total 42\n");
+      expect(pedirAgregadas).toHaveBeenCalledTimes(1);
+    } finally {
+      ctx.servidor.close();
+    }
+  });
+
+  test("si el principal no responde, /metrics devuelve 500 sin afectar la API", async () => {
+    const ctx = await levantarCon({ pedirAgregadas: async () => { throw new Error("sin respuesta"); } });
+    try {
+      expect((await fetch(`${ctx.base}/metrics`)).status).toBe(500);
+      expect((await fetch(`${ctx.base}/api/salud`)).status).toBe(200);
+    } finally {
+      ctx.servidor.close();
+    }
+  });
+});

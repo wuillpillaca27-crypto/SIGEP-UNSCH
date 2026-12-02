@@ -1,6 +1,8 @@
 ﻿services:
   postgres:
     image: postgres:18.7
+    # pg_stat_statements: consultas más costosas de cada corrida de capacidad (spec 031). Solo en pruebas.
+    command: ["postgres", "-c", "max_connections=100", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top"]
     environment:
       POSTGRES_DB: sigep_test
       POSTGRES_USER: sigep_test
@@ -22,34 +24,139 @@
       timeout: 3s
       retries: 20
 
-  # API de pruebas. Puerto 18000 en el host para no chocar con la API de desarrollo (8000).
+  # Intermediario de conexiones (spec 031): la API pasa por aquí; migraciones, siembra y Jest conectan directo.
+  pgbouncer:
+    build:
+      context: ../deploy/pgbouncer
+    environment:
+      PGBOUNCER_DB_HOST: postgres
+      PGBOUNCER_DB_NAME: sigep_test
+      PGBOUNCER_DB_USER: sigep_test
+      PGBOUNCER_DB_PASSWORD: local_test_only
+      SIGEP_PGBOUNCER_POOL: ${SIGEP_PGBOUNCER_POOL:-40}
+      SIGEP_PGBOUNCER_MAX_CLIENTES: ${SIGEP_PGBOUNCER_MAX_CLIENTES:-400}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # API de pruebas: N réplicas (SIGEP_API_REPLICAS, 1-8) × P procesos (SIGEP_API_PROCESOS, 1-4).
+  # Sin puertos publicados: se accede por "entrada" (127.0.0.1:18000) o por el nombre de cada contenedor.
   api:
     build:
       context: .
       dockerfile: Dockerfile
+    deploy:
+      replicas: ${SIGEP_API_REPLICAS:-1}
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
     environment:
       - REDIS_URL=redis://redis:6379
-      - DATABASE_URL=postgresql://sigep_test:local_test_only@postgres:5432/sigep_test
+      - DATABASE_URL=postgresql://sigep_test:local_test_only@pgbouncer:6432/sigep_test
       - NODE_ENV=development
       - HOST=0.0.0.0
       - PORT=8000
       - SIGEP_DEMOSTRACION=1
       - SIGEP_UPLOAD_DIR=/tmp/sigep-uploads
       - SIGEP_JWT_SECRET=${SIGEP_JWT_SECRET:-}
-      # Sin valor: solo existe en el contenedor si la corrida lo define (carga=50, estrés=200).
+      - SIGEP_TRUST_PROXY=1
+      - SIGEP_API_REPLICAS=${SIGEP_API_REPLICAS:-1}
+      - SIGEP_API_PROCESOS=${SIGEP_API_PROCESOS:-1}
+      - SIGEP_DB_POOL=${SIGEP_DB_POOL:-10}
+      - SIGEP_PGBOUNCER_MAX_CLIENTES=${SIGEP_PGBOUNCER_MAX_CLIENTES:-400}
+      # Sin valor: solo existen en el contenedor si la corrida los define (carga=50, estrés=200, capacidad=600).
       - SIGEP_LOGIN_LIMITE
-    tmpfs:
-      - /tmp/sigep-uploads
-    ports:
-      - "127.0.0.1:18000:8000"
+      - SIGEP_CACHE_TTL
+      - SIGEP_CACHE_SESION_TTL
+    volumes:
+      # Documentos compartidos por todas las réplicas y efímeros (tmpfs), como exige la spec 031.
+      - documentos-prueba:/tmp/sigep-uploads
+    # wget de BusyBox en lugar de "node -e": arrancar un proceso Node cada 5 s cuesta ~0,1 s de CPU y,
+    # con la réplica saturada, podía superar el tiempo límite y marcarla unhealthy sin estar caída (spec 031).
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/api/salud"]
       interval: 5s
-      timeout: 5s
+      timeout: 10s
       retries: 24
       start_period: 10s
+
+  # Punto de entrada único. Puerto 18000 en el host para no chocar con la API de desarrollo (8000).
+  entrada:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./nginx/nginx.test.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "127.0.0.1:18000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/entrada-salud"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # ── Observabilidad opcional (perfil "observabilidad"): reutiliza deploy/observabilidad ──
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: ["observabilidad"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=1d
+    volumes:
+      - ../deploy/observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../deploy/observabilidad/alertas.yml:/etc/prometheus/alertas.yml:ro
+    ports:
+      - "127.0.0.1:19090:9090"
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:latest
+    profiles: ["observabilidad"]
+    environment:
+      DATA_SOURCE_NAME: postgresql://sigep_test:local_test_only@postgres:5432/sigep_test?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    profiles: ["observabilidad"]
+    environment:
+      REDIS_ADDR: redis://redis:6379
+
+  pgbouncer-exporter:
+    image: prometheuscommunity/pgbouncer-exporter:latest
+    profiles: ["observabilidad"]
+    command: ["--pgBouncer.connectionString=postgres://sigep_test:local_test_only@pgbouncer:6432/pgbouncer?sslmode=disable"]
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    profiles: ["observabilidad"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${SIGEP_GRAFANA_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/sigep-capacidad.json
+    volumes:
+      - ../deploy/observabilidad/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../deploy/observabilidad/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:13001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  documentos-prueba:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "uid=1000,gid=1000,mode=0700"

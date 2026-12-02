@@ -3,7 +3,8 @@
 //  Base de datos: PostgreSQL (SQLite para desarrollo local)
 // ─────────────────────────────────────────────────────────────
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -208,6 +209,8 @@ model Solicitud {
   auditorias    Auditoria[]
   notificaciones Notificacion[]
 
+  // Spec 031: listado de solicitudes por persona, ordenado por fecha de actualización.
+  @@index([usuarioId, actualizadoEn])
   @@map("solicitudes")
 }
 
@@ -246,6 +249,7 @@ model ValidacionRequisito {
   plantilla  PlantillaRequisito @relation(fields: [plantillaId], references: [id])
   responsable Usuario?          @relation("ValidacionResponsable", fields: [validadoPor], references: [id])
 
+  @@index([solicitudId])
   @@map("validaciones_requisito")
 }
 
@@ -278,6 +282,7 @@ model DocumentoSolicitud {
   solicitud  Solicitud @relation(fields: [solicitudId], references: [id])
   subidoByUser Usuario @relation("DocumentoSubidoPor", fields: [subidoPor], references: [id])
 
+  @@index([solicitudId])
   @@map("documentos_solicitud")
 }
 
@@ -364,6 +369,7 @@ model HistorialEstado {
 
   solicitud Solicitud @relation(fields: [solicitudId], references: [id])
 
+  @@index([solicitudId])
   @@map("historial_estados")
 }
 

@@ -2,7 +2,11 @@
 import http from "k6/http";
 import { check } from "k6";
 
-export const BASE_URL = (__ENV.BASE_URL || "http://127.0.0.1:18000").replace(/\/$/, "");
+// BASE_URL: origen del destino (por defecto, el Nginx "entrada" del entorno de pruebas).
+// API_RUTA: prefijo de la API ("/api"; detrás del Nginx de producción sería "/api/sigep").
+export const BASE_URL = (__ENV.BASE_URL || "http://entrada").replace(/\/$/, "");
+export const ENTRADA = BASE_URL;
+export const API = `${BASE_URL}${(__ENV.API_RUTA || "/api").replace(/\/$/, "")}`;
 const JSON_CABECERA = { "Content-Type": "application/json" };
 
 // TSV de sembrar-carga: Cuenta, Correo, DNI, ProgramaId, Contraseña.
@@ -21,34 +25,66 @@ export function cookieDe(respuesta) {
   return lista.map((v) => v.split(";")[0].trim()).find((v) => v.startsWith("sigep_sesion=")) || "";
 }
 
+const cuerpoLogin = (cuenta) => JSON.stringify({ email: cuenta.Correo, password: cuenta["Contraseña"] });
+const opcionesLogin = { headers: JSON_CABECERA, tags: { name: "POST /api/auth/login", fase: "preparacion" } };
+
 export function iniciarSesion(cuenta) {
-  const respuesta = http.post(`${BASE_URL}/api/auth/login`,
-    JSON.stringify({ email: cuenta.Correo, password: cuenta["Contraseña"] }),
-    { headers: JSON_CABECERA, tags: { name: "POST /api/auth/login", fase: "preparacion" } });
+  const respuesta = http.post(`${API}/auth/login`, cuerpoLogin(cuenta), opcionesLogin);
   if (respuesta.status !== 200) throw new Error(`Login de preparación respondió ${respuesta.status}`);
   const cookie = cookieDe(respuesta);
   if (!cookie) throw new Error("El login de preparación no devolvió la cookie de sesión");
   return cookie;
 }
 
+// Inicia sesión con varias cuentas en lotes paralelos. Cualquier estado distinto de 200 aborta la preparación:
+// un 429 indica que el destino aplica el limitador de producción y no admite la medición.
+export function iniciarSesiones(cuentas, lote = 20) {
+  const cookies = [];
+  for (let inicio = 0; inicio < cuentas.length; inicio += lote) {
+    const grupo = cuentas.slice(inicio, inicio + lote);
+    const respuestas = http.batch(grupo.map((cuenta) => ["POST", `${API}/auth/login`, cuerpoLogin(cuenta), opcionesLogin]));
+    respuestas.forEach((respuesta) => {
+      if (respuesta.status !== 200) {
+        throw new Error(`Login de preparación respondió ${respuesta.status}${respuesta.status === 429 ? " (limitador activo: ¿el destino es producción?)" : ""}`);
+      }
+      const cookie = cookieDe(respuesta);
+      if (!cookie) throw new Error("El login de preparación no devolvió la cookie de sesión");
+      cookies.push(cookie);
+    });
+  }
+  return cookies;
+}
+
 function pedir(metodo, ruta, nombre, cookie, cuerpo) {
   const parametros = { headers: { Cookie: cookie, ...(cuerpo && JSON_CABECERA) }, tags: { name: nombre, fase: "recorrido" } };
-  return http.request(metodo, `${BASE_URL}${ruta}`, cuerpo ? JSON.stringify(cuerpo) : null, parametros);
+  return http.request(metodo, `${API}${ruta}`, cuerpo ? JSON.stringify(cuerpo) : null, parametros);
 }
 
 // Mismos endpoints funcionales que la colección Postman: catálogo y solicitudes.
 export function recorrido(cookie) {
-  const catalogo = pedir("GET", "/api/catalogo-grados/grado_maestro", "GET /api/catalogo-grados/{tramite}", cookie);
+  const catalogo = pedir("GET", "/catalogo-grados/grado_maestro", "GET /api/catalogo-grados/{tramite}", cookie);
   check(catalogo, { "catálogo 200": (r) => r.status === 200 }, { fase: "recorrido" });
   const programa = catalogo.status === 200 ? catalogo.json("datos.0.id") : null;
   if (programa) {
-    const detalle = pedir("GET", `/api/catalogo-grados/grado_maestro/${programa}`, "GET /api/catalogo-grados/{tramite}/{programaId}", cookie);
+    const detalle = pedir("GET", `/catalogo-grados/grado_maestro/${programa}`, "GET /api/catalogo-grados/{tramite}/{programaId}", cookie);
     check(detalle, { "requisitos 200": (r) => r.status === 200 }, { fase: "recorrido" });
   }
-  const opciones = pedir("GET", "/api/solicitudes/opciones", "GET /api/solicitudes/opciones", cookie);
+  const opciones = pedir("GET", "/solicitudes/opciones", "GET /api/solicitudes/opciones", cookie);
   check(opciones, { "opciones 200": (r) => r.status === 200 }, { fase: "recorrido" });
-  const borrador = pedir("POST", "/api/solicitudes", "POST /api/solicitudes", cookie, { tipoTramite: "grado_maestro" });
+  const borrador = pedir("POST", "/solicitudes", "POST /api/solicitudes", cookie, { tipoTramite: "grado_maestro" });
   check(borrador, { "borrador 200": (r) => r.status === 200 }, { fase: "recorrido" });
-  const lista = pedir("GET", "/api/solicitudes", "GET /api/solicitudes", cookie);
+  const lista = pedir("GET", "/solicitudes", "GET /api/solicitudes", cookie);
   check(lista, { "seguimiento 200": (r) => r.status === 200 }, { fase: "recorrido" });
+}
+
+const esJson = (r, comprobar) => { try { return comprobar(r.json()); } catch { return false; } };
+
+// Recorrido del modelo de capacidad (spec 031): perfil → opciones → listado, con sesión ya iniciada.
+export function recorridoCapacidad(cookie) {
+  const perfil = pedir("GET", "/auth/perfil", "GET /api/auth/perfil", cookie);
+  check(perfil, { "perfil 200 con identificador": (r) => r.status === 200 && esJson(r, (c) => Number.isInteger(c.id)) });
+  const opciones = pedir("GET", "/solicitudes/opciones", "GET /api/solicitudes/opciones", cookie);
+  check(opciones, { "opciones 200 con matrículas": (r) => r.status === 200 && esJson(r, (c) => Array.isArray(c.matriculas)) });
+  const lista = pedir("GET", "/solicitudes", "GET /api/solicitudes", cookie);
+  check(lista, { "listado 200 con solicitudes": (r) => r.status === 200 && esJson(r, (c) => Array.isArray(c) && c.length > 0) });
 }

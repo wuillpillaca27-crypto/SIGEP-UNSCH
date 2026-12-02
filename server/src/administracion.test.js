@@ -29,7 +29,9 @@ async function crearContexto() {
   const app = express();
   app.use(express.json());
   const autenticar = registrarIdentidad(app, prisma, "secreto-sintetico-administracion-seguro");
-  registrarAdministracion(app, prisma, autenticar);
+  // Caché espía: registra las invalidaciones que provoca cada modificación (spec 031).
+  const cache = { invalidaciones: 0, async obtener(_clave, calcular) { return calcular(); }, async invalidar() { cache.invalidaciones += 1; } };
+  registrarAdministracion(app, prisma, autenticar, cache);
   app.use((error, _req, res, _next) => res.status(503).json({ error: "El servicio no está disponible en este momento" }));
   const servidor = app.listen(0, "127.0.0.1");
   await once(servidor, "listening");
@@ -74,7 +76,7 @@ async function crearContexto() {
     if (servidor.listening) await new Promise((resolve) => servidor.close(resolve));
     await fixture.cerrar();
   }
-  return { prisma, pedir, ingresar, cerrar };
+  return { prisma, pedir, ingresar, cerrar, cache };
 }
 
 describe("Administración", () => {
@@ -223,6 +225,19 @@ describe("Administración", () => {
       datos: { ...datos, estadoAcad: "retirado", fechaFin: "2026-06-01", habilitadoTramites: false } });
     expect(cambio).toMatchObject({ status: 200, body: { estadoAcad: "retirado", habilitadoTramites: false } });
     expect(await ctx.prisma.estudiante.count({ where: { usuarioId: 3 } })).toBe(2);
+  });
+
+  test("invalida la caché tras cada modificación correcta y no tras errores ni lecturas (spec 031)", async () => {
+    const inicial = ctx.cache.invalidaciones;
+    await ctx.pedir("/administracion/programas", { rol: "administrador" });
+    expect(ctx.cache.invalidaciones).toBe(inicial);
+    const invalido = { nombre: " ", facultad: "Facultad", tipo: "doctorado" };
+    expect((await ctx.pedir("/administracion/programas", { rol: "administrador", metodo: "POST", datos: invalido })).status).toBe(400);
+    expect((await ctx.pedir("/administracion/programas", { rol: "operador", metodo: "POST", datos: invalido })).status).toBe(403);
+    expect(ctx.cache.invalidaciones).toBe(inicial);
+    const datos = { nombre: "Programa para caché", facultad: "Pruebas", tipo: "diplomado" };
+    expect((await ctx.pedir("/administracion/programas", { rol: "administrador", metodo: "POST", datos })).status).toBe(201);
+    expect(ctx.cache.invalidaciones).toBe(inicial + 1);
   });
 
   test("delega errores Prisma no P2002 al manejador global vigente", async () => {

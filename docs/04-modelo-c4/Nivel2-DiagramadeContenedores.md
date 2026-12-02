@@ -29,9 +29,43 @@ flowchart LR
 
 Las relaciones indican llamadas/comunicación visibles en el diseño del código; no expresan redes, hosting ni persistencia remota no comprobados.
 
+## Despliegue escalable (specs 028, 029 y 031)
+
+En Docker Compose (`deploy/docker-compose.prod.yml` y, para pruebas, `server/docker-compose.test.yml`), los contenedores lógicos anteriores se ejecutan así:
+
+```mermaid
+flowchart LR
+  Usuario["Personas usuarias"]
+  Nginx["Nginx 1.29: único punto de entrada; upstream sigep_api con resolve y least_conn"]
+  Web["Cliente Next.js"]
+  API["API Express: N réplicas (SIGEP_API_REPLICAS, máx. 8) × P procesos node:cluster (SIGEP_API_PROCESOS, máx. 4)"]
+  PgB["PgBouncer 1.24 (modo transacción)"]
+  Datos["PostgreSQL 18 (max_connections=100)"]
+  Redis["Redis 8: limitador de login y de orientación, sesiones revocadas, caché de catálogos y opciones (60 s)"]
+  Docs["Volumen de documentos compartido"]
+  Obs["Prometheus + Grafana (perfil observabilidad, solo 127.0.0.1)"]
+
+  Usuario --> Nginx
+  Nginx --> Web
+  Nginx -->|"/api/sigep/ → /api/"| API
+  Web -->|"HTTP interno"| API
+  API --> PgB --> Datos
+  API <--> Redis
+  API <--> Docs
+  Obs -.->|"/metrics por réplica (DNS)"| API
+  Obs -.-> PgB
+  Obs -.-> Datos
+  Obs -.-> Redis
+```
+
+- Todas las réplicas y procesos comparten base de datos, Redis y documentos; no hay estado de sesión en memoria salvo el respaldo degradado cuando Redis no responde (spec 027).
+- Las migraciones, los respaldos y el exportador de PostgreSQL conectan directamente con PostgreSQL; solo la API pasa por PgBouncer.
+- El presupuesto de conexiones (réplicas × procesos × `SIGEP_DB_POOL` ≤ `SIGEP_PGBOUNCER_MAX_CLIENTES`) se valida al arrancar.
+- Decisiones y medición: `specs/031-escalabilidad-capacidad/`.
+
 ## Objetivo Sprint 2
 
-Capas internas separadas, caché y Swagger/OpenAPI no se agregan como contenedores actuales. Si se aprueba una arquitectura futura, se documentará por separado antes de implementarla.
+Capas internas separadas no se agregan como contenedores actuales; la caché en Redis y Swagger/OpenAPI ya existen (specs 012 y 031). Si se aprueba una arquitectura futura, se documentará por separado antes de implementarla.
 
 ## Trazabilidad y fuentes
 
