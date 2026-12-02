@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Orquesta una corrida completa de pruebas de API en Docker, igual en Windows, Linux y GitHub Actions.
-// Uso: node tests/ejecutar.js <newman|humo|limitador|carga|estres|capacidad|replicas> [opciones]
+// Uso: node tests/ejecutar.js <newman|humo|limitador|carga|estres|capacidad|replicas|segmentos> [opciones]
 //   --replicas N       réplicas de la API (1-8; 1 por defecto, 2 en "replicas")
 //   --procesos P       procesos por réplica (1-4; 1 por defecto, 2 en "replicas")
 //   --observabilidad   levanta Prometheus (127.0.0.1:19090) y Grafana (127.0.0.1:13001) de la corrida
@@ -8,6 +8,7 @@
 //   --cuentas TSV      cuentas sintéticas del destino externo; nunca se copian ni se imprimen
 //   --instalar         ejecuta npm ci y genera Prisma Client en server/ (CI o primera vez)
 //   --conservar        no destruye contenedores ni la carpeta de la corrida (para depurar)
+//   --segmentos N      solo "segmentos" (spec 032): generadores k6 simultáneos (1-5; 2 por defecto)
 const { spawn, spawnSync } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
@@ -15,6 +16,9 @@ const { cpus, totalmem } = require("node:os");
 const { basename, dirname, join, resolve } = require("node:path");
 const { resolverConexiones } = require("../server/src/conexiones");
 const { resumirRecursos, textoRecursos } = require("./recursos");
+const { combinar, markdown, buscarFugas, leerEntrada, ESTADOS } = require("./distribuida/combinar");
+const { segmentosPara } = require("./distribuida/validar-entradas");
+const { rangoDeSegmento } = require("../server/scripts/cuentas-derivadas");
 
 const RAIZ = resolve(__dirname, "..");
 const SERVIDOR = join(RAIZ, "server");
@@ -32,9 +36,11 @@ const PERFILES = {
   // Spec 031: 20 000 cuentas de volumen; solo VUS_CAPACIDAD inician sesión (límite de login de prueba).
   capacidad: { cuentasK6: Number(process.env.SIGEP_CARGA_CANTIDAD || 20000), limite: String(VUS_CAPACIDAD) },
   replicas: { cuentasK6: 4, replicasMinimas: 2, procesosMinimos: 2 },
+  // Spec 032: simulación local de la medición distribuida con cuentas derivadas de una semilla de la corrida.
+  segmentos: { cuentasK6: 0, limite: "1000" },
 };
-const USO = "Uso: node tests/ejecutar.js <newman|humo|limitador|carga|estres|capacidad|replicas> " +
-  "[--replicas N] [--procesos P] [--observabilidad] [--destino URL --cuentas TSV] [--instalar] [--conservar]";
+const USO = "Uso: node tests/ejecutar.js <newman|humo|limitador|carga|estres|capacidad|replicas|segmentos> " +
+  "[--replicas N] [--procesos P] [--observabilidad] [--destino URL --cuentas TSV] [--segmentos N] [--instalar] [--conservar]";
 
 function salirConUso(mensaje) {
   console.error(`${mensaje}\n${USO}`);
@@ -49,7 +55,7 @@ const banderas = new Set();
 const valores = {};
 for (let i = 3; i < process.argv.length; i += 1) {
   const [nombre, enLinea] = process.argv[i].split(/=(.*)/s);
-  if (["--replicas", "--procesos", "--destino", "--cuentas"].includes(nombre)) {
+  if (["--replicas", "--procesos", "--destino", "--cuentas", "--segmentos"].includes(nombre)) {
     valores[nombre] = enLinea ?? process.argv[++i];
     if (valores[nombre] === undefined) salirConUso(`${nombre} necesita un valor.`);
   } else if (["--instalar", "--conservar", "--observabilidad"].includes(nombre)) banderas.add(nombre);
@@ -76,6 +82,9 @@ if (destino !== undefined) {
   if (!valores["--cuentas"] || !existsSync(valores["--cuentas"])) salirConUso("--destino necesita --cuentas con un TSV existente.");
 }
 if (!Number.isInteger(VUS_CAPACIDAD) || VUS_CAPACIDAD < 1) salirConUso("SIGEP_CAPACIDAD_VUS debe ser un entero positivo.");
+if (valores["--segmentos"] !== undefined && comando !== "segmentos") salirConUso("--segmentos solo se admite con segmentos.");
+const SEGMENTOS = Number(valores["--segmentos"] ?? 2);
+if (!Number.isInteger(SEGMENTOS) || SEGMENTOS < 1 || SEGMENTOS > 5) salirConUso("--segmentos debe ser un entero entre 1 y 5.");
 
 const RUN_ID = process.env.RUN_ID || `local-${randomBytes(4).toString("hex")}`;
 if (!/^[A-Za-z0-9_-]{1,60}$/.test(RUN_ID)) salirConUso("RUN_ID solo admite letras, números, guion y guion bajo (máximo 60).");
@@ -251,6 +260,69 @@ async function comprobarResiliencia() {
   console.log(`✔ Trabajador repuesto y réplica recreada con ${recibidas} peticiones de catálogo recibidas por la entrada.`);
 }
 
+// ── Spec 032: simulación local de la medición distribuida ─────────────────────
+// Perfil corto (meta 20/s, escalones de 20 s, 40 s sostenidos) repartido entre N generadores k6 simultáneos con
+// cuentas derivadas de una semilla de la corrida. Comprueba que la suma de los segmentos es la carga total.
+const SIMULACION = { meta: 20, duracionEscalonS: 20, duracionSostenidaS: 40, vus: 40, margenInicioMs: 45000 };
+
+function k6Asincrono(argumentos, etiqueta) {
+  return new Promise((resolver) => {
+    const hijo = spawn("docker", argumentos, { env: entorno, stdio: ["ignore", "pipe", "pipe"] });
+    const salida = [];
+    hijo.stdout.on("data", (d) => salida.push(d));
+    hijo.stderr.on("data", (d) => salida.push(d));
+    hijo.on("close", (codigo) => {
+      const texto = Buffer.concat(salida).toString("utf8").split("\n").filter((l) => /SIGEP k6|iniciados|level=error|tardío|después del inicio/.test(l));
+      console.log(`\n[${etiqueta}] k6 terminó con código ${codigo}\n${texto.join("\n")}`);
+      resolver(codigo);
+    });
+  });
+}
+
+async function simularSegmentos() {
+  const { meta, duracionEscalonS, duracionSostenidaS, vus, margenInicioMs } = SIMULACION;
+  const carpeta = join(CORRIDA, "segmentos");
+  mkdirSync(carpeta, { recursive: true });
+  const { secuencia, fracciones } = segmentosPara(SEGMENTOS);
+  for (let i = 0; i < SEGMENTOS; i += 1) {
+    ejecutar(process.execPath, [join(__dirname, "distribuida/latencia.js"), "http://127.0.0.1:18000/api", String(i), join(carpeta, `latencia-${i}.json`)]);
+  }
+  const inicioComun = Date.now() + margenInicioMs;
+  console.log(`\n> ${SEGMENTOS} generadores k6 en paralelo; inicio común ${new Date(inicioComun).toISOString()}`);
+  const codigos = await Promise.all(Array.from({ length: SEGMENTOS }, (_, i) => k6Asincrono(["run", "--rm", "--network", RED, ...usuario,
+    "-e", "SIGEP_CARGA_SEMILLA", "-e", "K6_NO_USAGE_REPORT=true",
+    "-v", `${join(RAIZ, "tests/k6")}:/scripts:ro`, "-v", `${carpeta}:/salida`, IMAGEN_K6, "run", "--quiet",
+    "--execution-segment", fracciones[i], "--execution-segment-sequence", secuencia, "/scripts/perfiles.js",
+    "-e", "BASE_URL=http://entrada", "-e", "PERFIL=capacidad", "-e", "CUENTAS=semilla",
+    "-e", `SEGMENTO=${i}`, "-e", `SEGMENTOS=${SEGMENTOS}`, "-e", `CUENTA_INICIAL=${rangoDeSegmento(i, SEGMENTOS, vus).inicial}`,
+    "-e", `SIGEP_CAPACIDAD_VUS=${vus}`, "-e", `META=${meta}`, "-e", `DURACION_ESCALON_S=${duracionEscalonS}`,
+    "-e", `DURACION_SOSTENIDA_S=${duracionSostenidaS}`, "-e", `INICIO_COMUN=${inicioComun}`, "-e", `PARCIAL_JSON=/salida/parcial-${i}.json`,
+  ], `generador ${i + 1}/${SEGMENTOS}`)));
+  if (codigos.some((codigo) => codigo !== 0)) throw new Error(`Algún generador k6 falló (códigos ${codigos.join(", ")})`);
+
+  const fugas = buscarFugas(carpeta, entorno.SIGEP_CARGA_SEMILLA);
+  if (fugas.length) throw new Error(`Posibles fugas en los resultados: ${fugas.map((f) => `${f.motivo} (${f.archivo})`).join(", ")}`);
+  const resultado = combinar({ ...leerEntrada(carpeta), generadores: SEGMENTOS, contexto: { dominio: "entrada (local)", destino: "http://entrada/api" } });
+  writeFileSync(join(carpeta, "resumen-distribuido.json"), JSON.stringify(resultado, null, 2));
+  writeFileSync(join(carpeta, "resumen-distribuido.md"), markdown(resultado));
+  console.log(`\n${markdown(resultado)}`);
+
+  // RF-026: en cada fase, los recorridos de los segmentos suman tasa × duración (tolerancia: 1 por segmento).
+  const diferencias = resultado.fases.map((f) => {
+    const esperados = f.programado * (f.fase === "sostenida" ? duracionSostenidaS : duracionEscalonS);
+    const iniciados = f.generadores.reduce((s, g) => s + g.iniciados, 0);
+    return { fase: f.fase, esperados, iniciados, diferencia: Math.abs(iniciados - esperados) };
+  });
+  for (const d of diferencias) console.log(`  ${d.fase.padEnd(10)} esperados ${d.esperados} · suma de segmentos ${d.iniciados} · diferencia ${d.diferencia}`);
+  const destinoResumen = join(SERVIDOR, ".sigep-local", "pruebas-api", `resumen-segmentos-${RUN_ID}.json`);
+  writeFileSync(destinoResumen, JSON.stringify({ ...resultado, comprobacionSuma: diferencias }, null, 2));
+  console.log(`\nResumen conservado en server/.sigep-local/pruebas-api/${basename(destinoResumen)}`);
+  if (!resultado.completa || resultado.tipo === ESTADOS.incompleta) throw new Error(`El resumen combinado está ${resultado.tipo}`);
+  const fuera = diferencias.filter((d) => d.diferencia > SEGMENTOS);
+  if (fuera.length) throw new Error(`La suma de los segmentos no equivale a la carga total en: ${fuera.map((d) => d.fase).join(", ")}`);
+  console.log("\n✔ La suma de los segmentos equivale a la carga total en todas las fases.");
+}
+
 async function principal() {
   console.log(`Corrida ${RUN_ID} · perfil ${comando} · ${conexiones.replicas} réplicas × ${conexiones.procesos} procesos · proyecto ${PROYECTO}`);
   // Se crea con el usuario actual: si Docker la creara al montarla, en Linux quedaría como root.
@@ -267,6 +339,11 @@ async function principal() {
   }
   nodeServidor("scripts/inicializar-base.js");
   if (comando !== "limitador") nodeServidor("scripts/sembrar-demo.js");
+  if (comando === "segmentos") {
+    // Semilla de la corrida, solo en memoria: la reciben la siembra y los contenedores k6, nunca se imprime.
+    entorno.SIGEP_CARGA_SEMILLA = randomBytes(32).toString("base64url");
+    nodeServidor("scripts/sembrar-carga.js", ["--derivadas", "--count", String(SIMULACION.vus)]);
+  }
   if (perfil.cuentasK6) {
     nodeServidor("scripts/sembrar-carga.js", ["--count", String(perfil.cuentasK6), "--run-id", RUN_ID.replace(/[^A-Za-z0-9_-]/g, "").slice(-30)]);
   }
@@ -276,6 +353,7 @@ async function principal() {
     console.log(`\nGrafana en http://127.0.0.1:13001; acceso en ${join(CORRIDA_REL, "grafana-acceso.txt")} (usa --conservar para mantenerlo).`);
   }
   if (comando === "newman") correrNewman();
+  else if (comando === "segmentos") await simularSegmentos();
   else if (comando === "limitador") correrK6("login-limitador.js");
   else if (comando === "replicas") {
     correrK6("replicas.js", ["-e", `REPLICAS=${NOMBRES_REPLICAS.join(",")}`, "-e", `PROCESOS=${conexiones.procesos}`,

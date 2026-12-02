@@ -45,7 +45,11 @@ export function iniciarSesiones(cuentas, lote = 20) {
     const respuestas = http.batch(grupo.map((cuenta) => ["POST", `${API}/auth/login`, cuerpoLogin(cuenta), opcionesLogin]));
     respuestas.forEach((respuesta) => {
       if (respuesta.status !== 200) {
-        throw new Error(`Login de preparación respondió ${respuesta.status}${respuesta.status === 429 ? " (limitador activo: ¿el destino es producción?)" : ""}`);
+        // Sin correos ni contraseñas en el mensaje (spec 032): solo el estado y la causa probable.
+        const pista = respuesta.status === 429
+          ? " (limitador activo: revisa SIGEP_SERVIDOR_PRUEBAS, SIGEP_LOGIN_LIMITE y el limit_req de Nginx; ¿el destino es producción?)"
+          : respuesta.status === 401 ? " (credenciales rechazadas: revisa que la semilla y la siembra del destino coincidan)" : "";
+        throw new Error(`Login de preparación respondió ${respuesta.status}${pista}`);
       }
       const cookie = cookieDe(respuesta);
       if (!cookie) throw new Error("El login de preparación no devolvió la cookie de sesión");

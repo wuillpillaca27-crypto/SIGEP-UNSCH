@@ -46,6 +46,10 @@ app.disable("x-powered-by");
 const proxies = process.env.SIGEP_TRUST_PROXY;
 if (proxies) app.set("trust proxy", /^\d+$/.test(proxies) ? Number(proxies) : proxies);
 const registro = registrarObservabilidad(app);
+// Spec 032: un servidor de pruebas de carga lo anuncia en el log para que nunca pase inadvertido.
+if (process.env.SIGEP_SERVIDOR_PRUEBAS === "1") {
+  console.warn(JSON.stringify({ nivel: "warn", evento: "servidor_de_pruebas_activo", detalle: "límite de login de pruebas permitido" }));
+}
 // Estado efímero y caché compartidos por todas las réplicas y procesos a través de Redis (specs 027 y 031).
 const almacen = crearAlmacen();
 const cache = crearCacheConsultas({ cliente: almacen.cliente, registro });

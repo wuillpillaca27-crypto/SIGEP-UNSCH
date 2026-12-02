@@ -29,6 +29,13 @@ jobs:
           node-version: 24
       - name: Validar el Compose con la plantilla sin secretos
         run: docker compose --env-file .env.prod.example -f docker-compose.prod.yml config --quiet
+      # Spec 032: la capa del servidor de pruebas se valida sin levantarla; la semilla es efímera y nunca se usa.
+      - name: Validar el Compose del servidor de pruebas (spec 032)
+        run: |
+          cat .env.prod.example .env.servidor-pruebas.example > "$RUNNER_TEMP/servidor-pruebas.env"
+          echo "SIGEP_CARGA_SEMILLA=$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))")" >> "$RUNNER_TEMP/servidor-pruebas.env"
+          docker compose --env-file "$RUNNER_TEMP/servidor-pruebas.env" -f docker-compose.prod.yml -f docker-compose.servidor-pruebas.yml config --quiet
+          rm -f "$RUNNER_TEMP/servidor-pruebas.env"
       - name: Generar secretos efímeros
         run: node generar-secretos.js
       - name: Validar Prometheus (configuración y alertas)
@@ -45,7 +52,7 @@ jobs:
         run: |
           docker compose --env-file .env.prod -f docker-compose.prod.yml restart respaldo
           sleep 10
-          ls respaldos | grep -E '^sigep-.*\.dump$'
+          ls respaldos/sigep-*.dump
       - name: Registros si falla
         if: failure()
         run: docker compose --env-file .env.prod -f docker-compose.prod.yml --profile observabilidad logs --tail 80

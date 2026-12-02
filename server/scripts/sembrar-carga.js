@@ -20,6 +20,8 @@ function parsearArgumentos(argumentos) {
   for (let indice = 0; indice < argumentos.length; indice += 1) {
     const argumento = argumentos[indice];
     if (argumento === "--rollback") opciones.rollback = true;
+    else if (argumento === "--derivadas") opciones.derivadas = true;
+    else if (argumento === "--rollback-derivadas") opciones.rollbackDerivadas = true;
     else if (argumento === "--count") { opciones.count = Number(argumentos[++indice]); opciones.countExplicito = true; }
     else if (argumento.startsWith("--count=")) { opciones.count = Number(argumento.slice("--count=".length)); opciones.countExplicito = true; }
     else if (argumento === "--run-id") opciones.runId = argumentos[++indice];
@@ -125,13 +127,17 @@ async function sembrarAutenticables(prisma, opciones, archivo, { env = process.e
 async function sembrarCarga(argumentos = process.argv.slice(2), inyectado = {}) {
   require("dotenv").config({ path: require("node:path").resolve(__dirname, "../.env"), quiet: true });
   const opciones = parsearArgumentos(argumentos);
+  // Spec 032: cuentas derivadas de SIGEP_CARGA_SEMILLA, sin TSV (contracts/cuentas-derivadas.md).
+  if (opciones.derivadas || opciones.rollbackDerivadas) return sembrarModoDerivado(opciones, inyectado);
   if (inyectado.prisma && inyectado.archivo) {
     return sembrarAutenticables(inyectado.prisma, opciones, inyectado.archivo, inyectado);
   }
   if (opciones.help) {
     console.log("Uso: npm run db:seed:load -- [--count 20000] [--run-id id] [--rollback]\n" +
       "Con SIGEP_CUENTAS_CARGA_PATH crea cuentas autenticables: --count o SIGEP_CARGA_CANTIDAD (200 por defecto, máximo 20000)" +
-      " y SIGEP_CARGA_BCRYPT_COSTO (4-12, 10 por defecto).");
+      " y SIGEP_CARGA_BCRYPT_COSTO (4-12, 10 por defecto).\n" +
+      "Spec 032: --derivadas [--count N] siembra cuentas con contraseña derivada de SIGEP_CARGA_SEMILLA (sin archivo);" +
+      " --rollback-derivadas las borra.");
     return;
   }
 
@@ -214,6 +220,26 @@ async function sembrarCarga(argumentos = process.argv.slice(2), inyectado = {}) 
   }
 
   console.log(JSON.stringify({ ...resumen, persisted: !opciones.rollback }));
+}
+
+async function sembrarModoDerivado(opciones, inyectado) {
+  const derivadas = require("./sembrar-derivadas");
+  const env = inyectado.env ?? process.env;
+  const count = opciones.countExplicito ? opciones.count : enteroEnRango(env, "SIGEP_CARGA_CANTIDAD", 20000, 1, MAXIMO_AUTENTICABLES);
+  let prisma = inyectado.prisma;
+  if (!prisma) {
+    derivadas.validarDestinoDerivadas(process.env.DATABASE_URL, env);
+    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+  }
+  try {
+    const resultado = opciones.rollbackDerivadas
+      ? await derivadas.borrarDerivadas(prisma)
+      : await derivadas.sembrarDerivadas(prisma, { count, env, tamanoLote: inyectado.tamanoLote, hilos: inyectado.hilos });
+    if (!inyectado.silencioso) console.log(JSON.stringify(resultado));
+    return resultado;
+  } finally {
+    if (!inyectado.prisma) await prisma.$disconnect();
+  }
 }
 
 if (require.main === module) {

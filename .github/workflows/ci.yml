@@ -90,3 +90,16 @@ jobs:
           name: client-coverage
           path: client/coverage/
           if-no-files-found: warn
+
+  # Spec 032: los workflows (incluido el de capacidad distribuida, que nunca se ejecuta en push ni PR) se validan
+  # con actionlint, que también revisa sus scripts de shell con shellcheck.
+  workflows:
+    name: Workflows · actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color

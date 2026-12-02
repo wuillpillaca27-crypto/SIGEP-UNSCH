@@ -95,3 +95,39 @@ describe("resumen del perfil capacidad", () => {
     expect(salida).toContain("no mide 20 000 conexiones simultáneas");
   });
 });
+
+describe("perfil configurable (spec 032, RF-007)", () => {
+  const { configurar } = require("../../tests/k6/resumen-capacidad");
+
+  test("sin argumentos es exactamente el perfil de la spec 031", () => {
+    const perfil = configurar();
+    expect(perfil.ESCALONES).toEqual([40, 80, 120, 160, 200, 220]);
+    expect(perfil.DURACION_ESCALON_S).toBe(120);
+    expect(perfil.DURACION_SOSTENIDA_S).toBe(600);
+    expect(perfil.etapas()).toEqual(etapas());
+    expect(perfil.FASES).toEqual(["40", "80", "120", "160", "200", "220", "sostenida"]);
+  });
+
+  test("con otra meta, escalones proporcionales sin repetidos y sin superarla", () => {
+    expect(configurar({ meta: 100 }).ESCALONES).toEqual([18, 36, 55, 73, 91, 100]);
+    expect(configurar({ meta: 20 }).ESCALONES).toEqual([4, 7, 11, 15, 18, 20]);
+    expect(configurar({ meta: 3 }).ESCALONES).toEqual([1, 2, 3]);
+    expect(configurar({ meta: 1 }).ESCALONES).toEqual([1]);
+  });
+
+  test("duraciones cortas: etapas y fases coherentes", () => {
+    const corto = configurar({ meta: 20, duracionEscalonS: 20, duracionSostenidaS: 40 });
+    expect(corto.etapas()).toHaveLength(6 * 2 + 1);
+    expect(corto.faseEn(0)).toBe("transicion");
+    expect(corto.faseEn(5)).toBe("4");
+    expect(corto.faseEn(24.9)).toBe("4");
+    expect(corto.faseEn(25)).toBe("transicion");
+    expect(corto.faseEn(6 * 25)).toBe("sostenida");
+    expect(corto.faseEn(6 * 25 + 40)).toBe("fin");
+  });
+
+  test("valores fuera de rango se rechazan", () => {
+    for (const meta of [0, 221, 1.5]) expect(() => configurar({ meta })).toThrow("La meta por segundo debe ser un entero entre 1 y 220");
+    expect(() => configurar({ duracionEscalonS: 0 })).toThrow("duración de cada escalón");
+  });
+});
