@@ -1,5 +1,6 @@
 const { tipoPorPrograma, configuracionHabilitada } = require("./solicitudes");
 const { facultadesDemostracion, programasVisibles, requisitosVisibles } = require("./datos-demostracion");
+const { crearCacheConsultas } = require("./cache-consultas");
 
 const tipos = new Map(Object.entries(tipoPorPrograma).map(([programa, tramite]) => [tramite, programa]));
 
@@ -34,16 +35,17 @@ function leerNormativa(texto) {
   return resultado;
 }
 
-function registrarCatalogo(app, prisma, normativa = new Map()) {
+// cache: catálogo público en Redis (spec 031); sin caché configurada se consulta siempre la base.
+function registrarCatalogo(app, prisma, normativa = new Map(), cache = crearCacheConsultas()) {
   app.get("/api/catalogo-grados/:tramite", async (req, res) => {
     const tipo = tipos.get(req.params.tramite);
     if (!tipo) return res.status(404).json({ error: "Trámite desconocido" });
 
-    const datos = await prisma.programa.findMany({
+    const datos = await cache.obtener(`catalogo:${req.params.tramite}`, () => prisma.programa.findMany({
       where: { activo: true, tipo, ...programasVisibles(), ...configuracionHabilitada(req.params.tramite) },
       select: { id: true, nombre: true },
       orderBy: [{ nombre: "asc" }, { id: "asc" }],
-    });
+    }));
     return res.json({ datos });
   });
 
@@ -55,7 +57,7 @@ function registrarCatalogo(app, prisma, normativa = new Map()) {
       return res.status(404).json({ error: "Programa desconocido" });
     }
 
-    const programa = await prisma.programa.findFirst({
+    const programa = await cache.obtener(`catalogo:${tipoTramite}:${id}`, () => prisma.programa.findFirst({
       where: { id, tipo, activo: true, ...programasVisibles(), ...configuracionHabilitada(tipoTramite) },
       select: {
         facultad: true,
@@ -66,7 +68,7 @@ function registrarCatalogo(app, prisma, normativa = new Map()) {
           orderBy: [{ orden: "asc" }, { id: "asc" }],
         },
       },
-    });
+    }));
     if (!programa) return res.status(404).json({ error: "Programa desconocido" });
     if (facultadesDemostracion.includes(programa.facultad)) {
       return res.json({ requisitos: programa.plantillasRequisito, demostracion: true });

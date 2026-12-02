@@ -6,6 +6,11 @@ if (!url?.startsWith("postgresql://")) {
   throw new Error("DATABASE_URL debe usar el esquema postgresql://.");
 }
 
+// Spec 031: presupuesto de conexiones y procesos por réplica. Con varios procesos, este proceso solo coordina.
+const { resolverConexiones } = require("./conexiones");
+const conexiones = resolverConexiones();
+if (require("./procesos").coordinarProcesos(conexiones.procesos)) return;
+
 const { resolve } = require("node:path");
 const { readFileSync } = require("node:fs");
 const cors = require("cors");
@@ -22,10 +27,12 @@ const { registrarVerificacion } = require("./verificacion-documentos");
 const { registrarAdministracion } = require("./administracion");
 const { registrarOrientacion } = require("./orientacion");
 const { registrarObservabilidad } = require("./middleware/observabilidad");
+const { crearAlmacen } = require("./almacen-efimero");
+const { crearCacheConsultas, resolverTtlSesion } = require("./cache-consultas");
 
 
 const schema = new URL(url).searchParams.get("schema") ?? undefined;
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, { schema }) });
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: conexiones.pool }, { schema }) });
 const app = express();
 const origenes = (process.env.CLIENT_ORIGINS ?? "http://localhost:3000,http://127.0.0.1:3000").split(",").map((valor) => valor.trim());
 const erroresBaseDatos = new Set([
@@ -38,7 +45,11 @@ app.disable("x-powered-by");
 // Detrás de Nginx, req.ip debe ser la IP del usuario y no la del proxy (limitador de login).
 const proxies = process.env.SIGEP_TRUST_PROXY;
 if (proxies) app.set("trust proxy", /^\d+$/.test(proxies) ? Number(proxies) : proxies);
-registrarObservabilidad(app);
+const registro = registrarObservabilidad(app);
+// Estado efímero y caché compartidos por todas las réplicas y procesos a través de Redis (specs 027 y 031).
+const almacen = crearAlmacen();
+const cache = crearCacheConsultas({ cliente: almacen.cliente, registro });
+const cacheSesiones = crearCacheConsultas({ cliente: almacen.cliente, registro, ttl: resolverTtlSesion(), tipo: "sesiones" });
 app.use(cors({ origin: origenes }));
 app.use("/api", (req, res, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
@@ -59,15 +70,15 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapi));
 const normativa = process.env.SIGEP_NORMATIVA_PATH
   ? leerNormativa(readFileSync(process.env.SIGEP_NORMATIVA_PATH, "utf8"))
   : undefined;
-registrarCatalogo(app, prisma, normativa);
+registrarCatalogo(app, prisma, normativa, cache);
 const secreto = process.env.SIGEP_JWT_SECRET;
 if (secreto && Buffer.byteLength(secreto) < 32) throw new Error("SIGEP_JWT_SECRET debe tener al menos 32 bytes.");
-const autenticar = registrarIdentidad(app, prisma, secreto);
+const autenticar = registrarIdentidad(app, prisma, secreto, almacen, { cacheSesiones });
 const directorio = resolve(process.env.SIGEP_UPLOAD_DIR ?? "uploads/documentos");
-registrarSolicitudes(app, prisma, autenticar, directorio);
+registrarSolicitudes(app, prisma, autenticar, directorio, { cache });
 registrarRevision(app, prisma, autenticar, directorio);
-registrarAdministracion(app, prisma, autenticar);
-registrarOrientacion(app, prisma, autenticar);
+registrarAdministracion(app, prisma, autenticar, cache);
+registrarOrientacion(app, prisma, autenticar, almacen);
 registrarVerificacion(app, prisma, { demostracion: process.env.SIGEP_DEMOSTRACION === "1" });
 app.use("/api", (_req, res) => res.status(404).json({ codigo: "RUTA_INEXISTENTE", error: "La ruta de la API no existe" }));
 app.use((error, req, res, next) => {
@@ -84,6 +95,10 @@ app.use((error, req, res, next) => {
 });
 
 const puerto = Number(process.env.PORT ?? 8000);
-app.listen(puerto, process.env.HOST ?? "127.0.0.1", () => {
+const servidor = app.listen(puerto, process.env.HOST ?? "127.0.0.1", () => {
   console.log(`API SIGEP disponible en el puerto ${puerto}`);
 });
+// Spec 031: Nginx reutiliza conexiones inactivas con la API hasta 60 s. Si Node las cerrara antes (5 s por
+// defecto), Nginx escribiría en una conexión ya cerrada, recibiría ECONNRESET y retiraría la réplica 10 s.
+servidor.keepAliveTimeout = 65_000;
+servidor.headersTimeout = 66_000;

@@ -1,6 +1,7 @@
 const express = require("express");
 const { randomBytes } = require("node:crypto");
 const { tiposGrado } = require("./solicitudes");
+const { crearMemoria } = require("./almacen-efimero");
 
 function texto(valor, maximo) {
   if (typeof valor !== "string") return "";
@@ -8,23 +9,16 @@ function texto(valor, maximo) {
   return limpio.length <= maximo ? limpio : "";
 }
 
-function registrarOrientacion(app, prisma, autenticar) {
+function registrarOrientacion(app, prisma, autenticar, almacen = crearMemoria()) {
   const publica = express.Router();
   app.use("/api/orientacion", publica);
-  const intentos = new Map();
-  publica.use((req, res, next) => {
+  // 20 envíos por minuto e IP, compartidos entre réplicas y procesos cuando el almacén usa Redis (spec 031).
+  publica.use(async (req, res, next) => {
     res.set("Cache-Control", "no-store");
-    const ahora = Date.now();
-    if (intentos.size >= 4096) {
-      for (const [ip, registro] of intentos) if (registro.vence <= ahora) intentos.delete(ip);
-    }
-    const previo = intentos.get(req.ip);
-    const registro = previo?.vence > ahora ? previo : { total: 0, vence: ahora + 60_000 };
-    if (registro.total >= 20 || (!previo && intentos.size >= 4096)) {
+    const veces = await almacen.contar("orientacion", req.ip, 60_000);
+    if (veces === null || veces > 20) {
       return res.status(429).json({ error: "Demasiados intentos. Vuelve a intentarlo en un minuto." });
     }
-    registro.total += 1;
-    intentos.set(req.ip, registro);
     return next();
   });
   publica.post("/", async (req, res) => {

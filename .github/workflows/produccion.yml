@@ -16,6 +16,10 @@ jobs:
     defaults:
       run:
         working-directory: deploy
+    env:
+      # Spec 031: el despliegue se verifica con 2 réplicas × 2 procesos detrás de Nginx y PgBouncer.
+      SIGEP_API_REPLICAS: "2"
+      SIGEP_API_PROCESOS: "2"
     steps:
       - uses: actions/checkout@v7
         with:

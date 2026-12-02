@@ -22,10 +22,16 @@ async function principal() {
   for (let intento = 0; intento < 12; intento += 1) {
     objetivos = (await (await fetch(`${PROMETHEUS}/api/v1/targets`)).json()).data.activeTargets;
     peticiones = await consultar('sigep_http_peticiones_total{ruta="/api/salud"}');
-    if (objetivos.every((t) => t.health === "up") && peticiones.length) break;
+    const replicasActivas = objetivos.filter((t) => t.labels.job === "sigep-api" && t.health === "up").length;
+    if (objetivos.every((t) => t.health === "up") && peticiones.length && replicasActivas === Number(process.env.SIGEP_API_REPLICAS || 1)) break;
     await esperar(5000);
   }
-  for (const t of objetivos) comprobar(`Prometheus recolecta ${t.labels.job}`, t.health === "up", t.health);
+  for (const t of objetivos) comprobar(`Prometheus recolecta ${t.labels.job} (${t.labels.instance})`, t.health === "up", t.health);
+  // Spec 031: una instancia por réplica de la API y PgBouncer recolectado.
+  const replicas = Number(process.env.SIGEP_API_REPLICAS || 1);
+  const instanciasApi = objetivos.filter((t) => t.labels.job === "sigep-api" && t.health === "up").length;
+  comprobar(`Prometheus recolecta las ${replicas} réplicas de la API`, instanciasApi === replicas, `${instanciasApi} activas`);
+  comprobar("Prometheus recolecta PgBouncer", objetivos.some((t) => t.labels.job === "pgbouncer" && t.health === "up"));
   comprobar("Prometheus tiene métricas de la API (/api/salud)", peticiones.length > 0);
 
   const reglas = (await (await fetch(`${PROMETHEUS}/api/v1/rules`)).json()).data.groups.flatMap((g) => g.rules);

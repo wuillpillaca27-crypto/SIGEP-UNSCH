@@ -1,0 +1,122 @@
+{
+  "perfil": "capacidad",
+  "destino": "http://entrada/api",
+  "tipo": "orientativa",
+  "entorno": {
+    "replicas": 1,
+    "procesos": 1,
+    "cuentas": 20000,
+    "vus": 600,
+    "cpus": 8,
+    "memoriaGiB": 7.7
+  },
+  "fases": [
+    {
+      "fase": "40",
+      "programado": 40,
+      "logrado": 40,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 3600,
+      "p95Ms": 14.985455,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    },
+    {
+      "fase": "80",
+      "programado": 80,
+      "logrado": 80,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 7200,
+      "p95Ms": 607.33039665,
+      "erroresPct": 0,
+      "cumple": false,
+      "motivos": [
+        "p95"
+      ]
+    },
+    {
+      "fase": "120",
+      "programado": 120,
+      "logrado": 73.675,
+      "iniciadosPct": 61.395833333333336,
+      "omitidos": 5559,
+      "personas": 6631,
+      "p95Ms": 5076.422703299998,
+      "erroresPct": 0,
+      "cumple": false,
+      "motivos": [
+        "p95",
+        "iniciados"
+      ]
+    },
+    {
+      "fase": "160",
+      "programado": 160,
+      "logrado": 53.016666666666666,
+      "iniciadosPct": 33.135416666666664,
+      "omitidos": 12838,
+      "personas": 4772,
+      "p95Ms": 9035.92927025,
+      "erroresPct": 0,
+      "cumple": false,
+      "motivos": [
+        "p95",
+        "iniciados"
+      ]
+    },
+    {
+      "fase": "200",
+      "programado": 200,
+      "logrado": 90.11666666666666,
+      "iniciadosPct": 45.05833333333334,
+      "omitidos": 13186,
+      "personas": 8110,
+      "p95Ms": 3524.95626605,
+      "erroresPct": 0,
+      "cumple": false,
+      "motivos": [
+        "p95",
+        "iniciados"
+      ]
+    },
+    {
+      "fase": "220",
+      "programado": 220,
+      "logrado": 84.76666666666667,
+      "iniciadosPct": 38.53030303030303,
+      "omitidos": 16228,
+      "personas": 7629,
+      "p95Ms": 4102.599344,
+      "erroresPct": 0,
+      "cumple": false,
+      "motivos": [
+        "p95",
+        "iniciados"
+      ]
+    },
+    {
+      "fase": "sostenida",
+      "programado": 220,
+      "logrado": 86.27666666666667,
+      "iniciadosPct": 39.21666666666667,
+      "omitidos": 80234,
+      "personas": 7765,
+      "p95Ms": 3858.0826896999993,
+      "erroresPct": 0,
+      "cumple": false,
+      "motivos": [
+        "p95",
+        "iniciados"
+      ]
+    }
+  ],
+  "ultimoEscalonQueCumple": {
+    "fase": "40",
+    "personas": 3600
+  },
+  "metaAlcanzada": false,
+  "completa": true
+}

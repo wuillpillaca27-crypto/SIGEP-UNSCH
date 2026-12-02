@@ -11,6 +11,14 @@ El servidor usa PostgreSQL mediante Prisma 7 y el adaptador `@prisma/adapter-pg`
 - El arranque rechaza URL ausente o no PostgreSQL y no hace fallback a SQLite/libSQL.
 - La base y rol que se usen para desarrollo, integración y operación institucional deben estar separados. La API no requiere privilegios de creación de base/esquema durante el uso normal.
 
+## Pool de conexiones y PgBouncer (spec 031)
+
+- En Docker, la API se conecta a `pgbouncer:6432` (modo `transaction`, `max_prepared_statements=200`); PgBouncer abre como máximo `SIGEP_PGBOUNCER_POOL` (40) + 5 de reserva conexiones reales a PostgreSQL, que arranca con `max_connections=100`. Quedan al menos 15 para migraciones, respaldos, el exportador de métricas y administración; el arranque de PgBouncer valida esa suma.
+- Cada proceso de la API usa un pool `pg` de `SIGEP_DB_POOL` conexiones (10 por defecto). La API no arranca si réplicas × procesos × pool supera `SIGEP_PGBOUNCER_MAX_CLIENTES` (400).
+- Las migraciones (`scripts/inicializar-base.js`), los respaldos, la siembra y Jest conectan directamente con PostgreSQL: Prisma Migrate usa bloqueos de sesión que el modo transacción no conserva.
+- Las transacciones interactivas de Prisma y `pg_advisory_xact_lock` funcionan en modo transacción. No usar `SET` de sesión, `LISTEN` ni bloqueos `pg_advisory_lock` de sesión desde la API.
+- Los índices de las consultas del recorrido (listado por persona y tablas hijas de la solicitud) se justifican con `EXPLAIN ANALYZE` en `specs/031-escalabilidad-capacidad/informe.md`.
+
 ## Migraciones y creación del esquema
 
 1. Revisar la URL objetivo y confirmar el nombre de la base en el entorno local o de despliegue, sin publicar credenciales.

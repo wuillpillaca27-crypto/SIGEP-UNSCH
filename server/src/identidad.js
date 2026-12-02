@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { randomUUID } = require("node:crypto");
+const { createSecretKey, randomUUID } = require("node:crypto");
 const { registrarGoogle } = require("./identidad-google");
 const { permiteDemostracion, usuariosVisibles } = require("./datos-demostracion");
 const { crearAlmacen } = require("./almacen-efimero");
@@ -41,34 +41,44 @@ function resolverLimiteLogin(env = process.env) {
   return limite;
 }
 
-function registrarIdentidad(app, prisma, secreto, almacen = crearAlmacen()) {
+// cacheSesiones (spec 031): perfil de la sesión en Redis durante unos segundos. La revocación del token se
+// consulta siempre; desactivar una cuenta o cambiar matrículas desde administración invalida la caché.
+function registrarIdentidad(app, prisma, secreto, almacen = crearAlmacen(), { cacheSesiones } = {}) {
   const limiteLogin = resolverLimiteLogin();
+  // Spec 031: con el secreto como texto, jsonwebtoken intenta en cada verificación interpretarlo como clave
+  // pública, falla y lo convierte de nuevo (~10 % de la CPU de la API). La clave se crea una sola vez.
+  const clave = secreto ? createSecretKey(Buffer.from(secreto)) : null;
+  const buscarUsuario = (id) => prisma.usuario.findFirst({ where: { id, activo: true, ...usuariosVisibles() }, select: perfil });
+  const leerUsuario = (id) => (cacheSesiones ? cacheSesiones.obtener(`sesion:${id}`, () => buscarUsuario(id)) : buscarUsuario(id));
   function iniciarSesion(res, usuario) {
-    const token = jwt.sign({}, secreto, { algorithm: "HS256", issuer: "sigep", audience: "sigep-web", subject: String(usuario.id), jwtid: randomUUID(), expiresIn: "1h" });
+    const token = jwt.sign({}, clave, { algorithm: "HS256", issuer: "sigep", audience: "sigep-web", subject: String(usuario.id), jwtid: randomUUID(), expiresIn: "1h" });
     res.cookie(nombreCookie, token, { ...opcionesCookie, maxAge: 3600_000 });
   }
 
   function verificarSesion(req) {
-    return jwt.verify(leerCookie(req, nombreCookie), secreto, { algorithms: ["HS256"], issuer: "sigep", audience: "sigep-web" });
+    return jwt.verify(leerCookie(req, nombreCookie), clave, { algorithms: ["HS256"], issuer: "sigep", audience: "sigep-web" });
   }
 
   async function autenticar(req, res, next) {
     res.set("Cache-Control", "no-store");
     if (!secreto) return res.status(503).json({ error: "El ingreso con cuentas SIGEP aún no está habilitado" });
     if (!leerCookie(req, nombreCookie)) return res.status(401).json({ codigo: "SESION_AUSENTE", error: "Inicia sesión para continuar" });
-    let id;
+    let sesion;
     try {
-      const sesion = verificarSesion(req);
-      id = Number(sesion.sub);
-      if (!Number.isSafeInteger(id) || await almacen.estaRevocada(sesion.jti)) throw new Error("Sesión inválida");
+      sesion = verificarSesion(req);
+      if (!Number.isSafeInteger(Number(sesion.sub))) throw new Error("Sesión inválida");
     } catch (error) {
       if (error.name === "TokenExpiredError") {
         return res.status(401).json({ codigo: "SESION_EXPIRADA", error: "Tu sesión expiró. Inicia sesión nuevamente" });
       }
       return res.status(401).json({ codigo: "SESION_INVALIDA", error: "Inicia sesión nuevamente" });
     }
-    const usuario = await prisma.usuario.findFirst({ where: { id, activo: true, ...usuariosVisibles() }, select: perfil });
-    if (!usuario) return res.status(401).json({ codigo: "SESION_INVALIDA", error: "Inicia sesión nuevamente" });
+    // En el mismo ciclo: el cliente de Redis envía ambas consultas juntas (un solo viaje de ida y vuelta).
+    const [revocada, usuario] = await Promise.all([
+      Promise.resolve().then(() => almacen.estaRevocada(sesion.jti)).catch(() => true),
+      leerUsuario(Number(sesion.sub)),
+    ]);
+    if (revocada || !usuario) return res.status(401).json({ codigo: "SESION_INVALIDA", error: "Inicia sesión nuevamente" });
     req.usuario = usuario;
     return next();
   }
