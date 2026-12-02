@@ -87,3 +87,25 @@ En las dos corridas los errores fueron del 0,00 %. El último escalón que cumpl
 
 - La medición definitiva (CE-001, T062) sigue requiriendo el servidor aislado.
 - Con la API ya lejos de su límite (71 % por réplica a 220/s), el siguiente techo en este equipo lo marcan PostgreSQL y el propio k6.
+
+## 4. Resultados archivados
+
+Las evidencias de cada corrida están en [`resultados/`](resultados/). Se revisaron antes de versionarlas: no contienen contraseñas, tokens, cookies, correos ni filas de `cuentas-*.tsv`. La única URL con credenciales es la ficticia de construcción del Dockerfile (`construccion:construccion@localhost`), y el SQL de `pg_stat_statements` está normalizado (`$1`, `$2`…), sin valores.
+
+| Configuración (laptop, 20 000 cuentas, 600 usuarios virtuales) | Último escalón que cumple | Personas equivalentes | p95 en ese escalón | Errores | Evidencia |
+|---|---|---:|---:|---:|---|
+| 1 réplica × 1 proceso | 40/s | ≈ 3 600 | 15,0 ms / 52,9 ms | 0 % | [local-b3cc3499](resultados/pruebas-api-resumen-capacidad-local-b3cc3499.json), [local-c0eb367c](resultados/pruebas-api-resumen-capacidad-local-c0eb367c.json) |
+| 4 réplicas × 1, antes de optimizar | 80/s | ≈ 7 200 | 452,8 ms / 112,0 ms | 0 % | [local-fa3dda44](resultados/pruebas-api-resumen-capacidad-local-fa3dda44.json), [local-19b5d488](resultados/pruebas-api-resumen-capacidad-local-19b5d488.json) |
+| 4 réplicas × 1, después de optimizar (§3) | **220/s sostenido 10 min** | **≈ 19 800** | **126,3 ms** | **0 %** | [cap031-4r-despues](resultados/pruebas-api-resumen-capacidad-cap031-4r-despues.json) (con CPU por fase y consultas costosas), [log completo](resultados/capacidad-4replicas-despues.log) |
+
+Verificaciones de producción local (4 réplicas, con observabilidad):
+
+- [`verificar-produccion.txt`](resultados/verificar-produccion.txt) comprueba:
+  - las cabeceras de seguridad;
+  - que `/metrics` y `/api-docs` no son públicos;
+  - que las cuentas de demostración no inician sesión;
+  - que se rechazan peticiones de otros orígenes.
+- [`verificar-observabilidad.txt`](resultados/verificar-observabilidad.txt) comprueba:
+  - que Prometheus recolecta las 4 réplicas, PgBouncer, PostgreSQL y Redis;
+  - que hay 5 reglas de alerta cargadas;
+  - que Grafana exige iniciar sesión.

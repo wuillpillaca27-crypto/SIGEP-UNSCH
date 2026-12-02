@@ -1,0 +1,11 @@
+✔ El portal responde en / (estado 200)
+✔ Cabecera X-Content-Type-Options
+✔ Cabecera X-Frame-Options
+✔ Nginx no revela su versión (nginx)
+✔ La API y PostgreSQL están disponibles (estado 200)
+✔ /metrics no es público (estado 404)
+✔ /api-docs no es público (estado 404)
+✔ Las cuentas de demostración no inician sesión (estado 401)
+✔ Se rechazan peticiones de otros orígenes (estado 403)
+
+Despliegue verificado en http://localhost:8080.

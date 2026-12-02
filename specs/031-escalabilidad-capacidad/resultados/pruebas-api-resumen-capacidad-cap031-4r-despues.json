@@ -1,0 +1,404 @@
+{
+  "perfil": "capacidad",
+  "destino": "http://entrada/api",
+  "tipo": "orientativa",
+  "entorno": {
+    "replicas": 4,
+    "procesos": 1,
+    "cuentas": 20000,
+    "vus": 600,
+    "cpus": 8,
+    "memoriaGiB": 7.7
+  },
+  "fases": [
+    {
+      "fase": "40",
+      "programado": 40,
+      "logrado": 40,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 3600,
+      "p95Ms": 34.378593049999985,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    },
+    {
+      "fase": "80",
+      "programado": 80,
+      "logrado": 80,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 7200,
+      "p95Ms": 120.54714524999997,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    },
+    {
+      "fase": "120",
+      "programado": 120,
+      "logrado": 120,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 10800,
+      "p95Ms": 48.708961999999914,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    },
+    {
+      "fase": "160",
+      "programado": 160,
+      "logrado": 160,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 14400,
+      "p95Ms": 85.22929689999985,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    },
+    {
+      "fase": "200",
+      "programado": 200,
+      "logrado": 199.99166666666667,
+      "iniciadosPct": 99.99583333333332,
+      "omitidos": 1,
+      "personas": 17999,
+      "p95Ms": 163.19384939999998,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    },
+    {
+      "fase": "220",
+      "programado": 220,
+      "logrado": 220,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 19800,
+      "p95Ms": 108.57282910000002,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    },
+    {
+      "fase": "sostenida",
+      "programado": 220,
+      "logrado": 220,
+      "iniciadosPct": 100,
+      "omitidos": 0,
+      "personas": 19800,
+      "p95Ms": 126.28669999999998,
+      "erroresPct": 0,
+      "cumple": true,
+      "motivos": []
+    }
+  ],
+  "ultimoEscalonQueCumple": {
+    "fase": "220",
+    "personas": 19800
+  },
+  "metaAlcanzada": true,
+  "completa": true,
+  "inicioMedicion": "2026-12-02T04:14:41.636Z",
+  "recursos": [
+    {
+      "fase": "40",
+      "muestras": 21,
+      "api": {
+        "cpuTotal": 97.1,
+        "cpuPorContenedor": 24.3,
+        "cpuMaxima": 89.8,
+        "memMiB": 125.9
+      },
+      "postgres": {
+        "cpuTotal": 23.2,
+        "cpuPorContenedor": 23.2,
+        "cpuMaxima": 51.2,
+        "memMiB": 95.2
+      },
+      "pgbouncer": {
+        "cpuTotal": 7.7,
+        "cpuPorContenedor": 7.7,
+        "cpuMaxima": 27.3,
+        "memMiB": 5.7
+      },
+      "redis": {
+        "cpuTotal": 11.6,
+        "cpuPorContenedor": 11.6,
+        "cpuMaxima": 26.8,
+        "memMiB": 11
+      },
+      "entrada": {
+        "cpuTotal": 13.7,
+        "cpuPorContenedor": 13.7,
+        "cpuMaxima": 47.6,
+        "memMiB": 29.1
+      }
+    },
+    {
+      "fase": "80",
+      "muestras": 20,
+      "api": {
+        "cpuTotal": 199.9,
+        "cpuPorContenedor": 50,
+        "cpuMaxima": 117.5,
+        "memMiB": 164.5
+      },
+      "postgres": {
+        "cpuTotal": 63.6,
+        "cpuPorContenedor": 63.6,
+        "cpuMaxima": 152.4,
+        "memMiB": 131.1
+      },
+      "pgbouncer": {
+        "cpuTotal": 17.4,
+        "cpuPorContenedor": 17.4,
+        "cpuMaxima": 112.8,
+        "memMiB": 6.1
+      },
+      "redis": {
+        "cpuTotal": 22.2,
+        "cpuPorContenedor": 22.2,
+        "cpuMaxima": 65.7,
+        "memMiB": 19.1
+      },
+      "entrada": {
+        "cpuTotal": 29.5,
+        "cpuPorContenedor": 29.5,
+        "cpuMaxima": 101.3,
+        "memMiB": 29.7
+      }
+    },
+    {
+      "fase": "120",
+      "muestras": 22,
+      "api": {
+        "cpuTotal": 183.2,
+        "cpuPorContenedor": 45.8,
+        "cpuMaxima": 125,
+        "memMiB": 159
+      },
+      "postgres": {
+        "cpuTotal": 59.7,
+        "cpuPorContenedor": 59.7,
+        "cpuMaxima": 92.1,
+        "memMiB": 157.5
+      },
+      "pgbouncer": {
+        "cpuTotal": 22.3,
+        "cpuPorContenedor": 22.3,
+        "cpuMaxima": 103.5,
+        "memMiB": 5.7
+      },
+      "redis": {
+        "cpuTotal": 19.4,
+        "cpuPorContenedor": 19.4,
+        "cpuMaxima": 31.9,
+        "memMiB": 20.9
+      },
+      "entrada": {
+        "cpuTotal": 26.9,
+        "cpuPorContenedor": 26.9,
+        "cpuMaxima": 60.7,
+        "memMiB": 30.1
+      }
+    },
+    {
+      "fase": "160",
+      "muestras": 22,
+      "api": {
+        "cpuTotal": 190.8,
+        "cpuPorContenedor": 47.7,
+        "cpuMaxima": 99.2,
+        "memMiB": 159.3
+      },
+      "postgres": {
+        "cpuTotal": 68.8,
+        "cpuPorContenedor": 68.8,
+        "cpuMaxima": 131.8,
+        "memMiB": 168.5
+      },
+      "pgbouncer": {
+        "cpuTotal": 11.8,
+        "cpuPorContenedor": 11.8,
+        "cpuMaxima": 35.9,
+        "memMiB": 6
+      },
+      "redis": {
+        "cpuTotal": 20,
+        "cpuPorContenedor": 20,
+        "cpuMaxima": 28.7,
+        "memMiB": 20.7
+      },
+      "entrada": {
+        "cpuTotal": 33.7,
+        "cpuPorContenedor": 33.7,
+        "cpuMaxima": 79.2,
+        "memMiB": 30.1
+      }
+    },
+    {
+      "fase": "200",
+      "muestras": 22,
+      "api": {
+        "cpuTotal": 226.6,
+        "cpuPorContenedor": 56.7,
+        "cpuMaxima": 99.1,
+        "memMiB": 176.2
+      },
+      "postgres": {
+        "cpuTotal": 83.7,
+        "cpuPorContenedor": 83.7,
+        "cpuMaxima": 133.2,
+        "memMiB": 187.1
+      },
+      "pgbouncer": {
+        "cpuTotal": 12.9,
+        "cpuPorContenedor": 12.9,
+        "cpuMaxima": 35.2,
+        "memMiB": 5.8
+      },
+      "redis": {
+        "cpuTotal": 23.8,
+        "cpuPorContenedor": 23.8,
+        "cpuMaxima": 34.6,
+        "memMiB": 20.9
+      },
+      "entrada": {
+        "cpuTotal": 36.9,
+        "cpuPorContenedor": 36.9,
+        "cpuMaxima": 80.3,
+        "memMiB": 30.3
+      }
+    },
+    {
+      "fase": "220",
+      "muestras": 21,
+      "api": {
+        "cpuTotal": 282.1,
+        "cpuPorContenedor": 70.5,
+        "cpuMaxima": 107.5,
+        "memMiB": 182.5
+      },
+      "postgres": {
+        "cpuTotal": 107.1,
+        "cpuPorContenedor": 107.1,
+        "cpuMaxima": 175.2,
+        "memMiB": 205.8
+      },
+      "pgbouncer": {
+        "cpuTotal": 22.7,
+        "cpuPorContenedor": 22.7,
+        "cpuMaxima": 61.9,
+        "memMiB": 5.9
+      },
+      "redis": {
+        "cpuTotal": 23.3,
+        "cpuPorContenedor": 23.3,
+        "cpuMaxima": 35.9,
+        "memMiB": 20.7
+      },
+      "entrada": {
+        "cpuTotal": 45.2,
+        "cpuPorContenedor": 45.2,
+        "cpuMaxima": 74.1,
+        "memMiB": 30.5
+      }
+    },
+    {
+      "fase": "sostenida",
+      "muestras": 108,
+      "api": {
+        "cpuTotal": 216.3,
+        "cpuPorContenedor": 54.1,
+        "cpuMaxima": 128.8,
+        "memMiB": 185.6
+      },
+      "postgres": {
+        "cpuTotal": 81.4,
+        "cpuPorContenedor": 81.4,
+        "cpuMaxima": 203.4,
+        "memMiB": 219.5
+      },
+      "pgbouncer": {
+        "cpuTotal": 11.2,
+        "cpuPorContenedor": 11.2,
+        "cpuMaxima": 49.5,
+        "memMiB": 5.8
+      },
+      "redis": {
+        "cpuTotal": 24,
+        "cpuPorContenedor": 24,
+        "cpuMaxima": 43.8,
+        "memMiB": 20.7
+      },
+      "entrada": {
+        "cpuTotal": 35.3,
+        "cpuPorContenedor": 35.3,
+        "cpuMaxima": 74.3,
+        "memMiB": 30.3
+      }
+    }
+  ],
+  "consultasCostosas": [
+    {
+      "llamadas": 233936,
+      "totalMs": 186313.3,
+      "mediaMs": 0.796,
+      "filas": 233936,
+      "porcentaje": 90,
+      "consulta": "SELECT \"t0\".\"id\", \"t0\".\"codigo\", \"t0\".\"estado\"::text, \"t0\".\"tipoTramite\"::text, \"t0\".\"creadoEn\", \"t0\".\"actualizadoEn\", \"t0\".\"presentadoEn\", \"t0\".\"observaciones\", \"t0\".\"programaId\", \"Solicitud_programa\".\"__prisma_data__\" AS \"programa\", \"Solicitud_validaciones\".\"__prisma_data__\" AS \"validaciones\", \"Solicitud_documentos\".\"__prisma_data__\" AS \"documentos\", \"Solicitud_historial\".\"__prisma_data__\" AS \"h"
+    },
+    {
+      "llamadas": 47545,
+      "totalMs": 13234.8,
+      "mediaMs": 0.278,
+      "filas": 47545,
+      "porcentaje": 6.4,
+      "consulta": "SELECT \"t0\".\"id\", \"t0\".\"nombres\", \"t0\".\"apellidos\", \"t0\".\"dni\", \"t0\".\"email\", \"t0\".\"rol\"::text, \"t0\".\"puedeAprobar\", \"Usuario_estudiantes\".\"__prisma_data__\" AS \"estudiantes\" FROM \"public\".\"usuarios\" AS \"t0\" LEFT JOIN LATERAL (SELECT COALESCE(JSONB_AGG(\"__prisma_data__\"), $5) AS \"__prisma_data__\" FROM (SELECT \"t3\".\"__prisma_data__\" FROM (SELECT JSONB_BUILD_OBJECT($6, \"t2\".\"id\", $7, \"t2\".\"codigoUniv"
+    },
+    {
+      "llamadas": 13204,
+      "totalMs": 7032.6,
+      "mediaMs": 0.533,
+      "filas": 13204,
+      "porcentaje": 3.4,
+      "consulta": "SELECT \"t0\".\"id\", \"t0\".\"codigoUniv\", \"t0\".\"estadoAcad\"::text, \"t0\".\"habilitadoTramites\", \"t0\".\"fechaInicio\", \"t0\".\"fechaFin\", \"t0\".\"programaId\", \"Estudiante_programa\".\"__prisma_data__\" AS \"programa\" FROM \"public\".\"estudiantes\" AS \"t0\" LEFT JOIN LATERAL (SELECT JSONB_BUILD_OBJECT($1, \"t1\".\"id\", $2, \"t1\".\"nombre\", $3, \"t1\".\"tipo\", $4, \"t1\".\"activo\", $5, \"Programa_configuracionTramite\".\"__prisma_data"
+    },
+    {
+      "llamadas": 600,
+      "totalMs": 331.6,
+      "mediaMs": 0.553,
+      "filas": 600,
+      "porcentaje": 0.2,
+      "consulta": "SELECT \"t0\".\"id\", \"t0\".\"nombres\", \"t0\".\"apellidos\", \"t0\".\"dni\", \"t0\".\"email\", \"t0\".\"rol\"::text, \"t0\".\"puedeAprobar\", \"Usuario_estudiantes\".\"__prisma_data__\" AS \"estudiantes\", \"t0\".\"password\" FROM \"public\".\"usuarios\" AS \"t0\" LEFT JOIN LATERAL (SELECT COALESCE(JSONB_AGG(\"__prisma_data__\"), $5) AS \"__prisma_data__\" FROM (SELECT \"t3\".\"__prisma_data__\" FROM (SELECT JSONB_BUILD_OBJECT($6, \"t2\".\"id\", $7,"
+    },
+    {
+      "llamadas": 1073,
+      "totalMs": 52.9,
+      "mediaMs": 0.049,
+      "filas": 1073,
+      "porcentaje": 0,
+      "consulta": "SELECT \"t0\".\"id\" FROM \"public\".\"programas\" AS \"t0\" LIMIT $1"
+    },
+    {
+      "llamadas": 107,
+      "totalMs": 20.8,
+      "mediaMs": 0.195,
+      "filas": 107,
+      "porcentaje": 0,
+      "consulta": "select $1"
+    },
+    {
+      "llamadas": 1,
+      "totalMs": 0.3,
+      "mediaMs": 0.346,
+      "filas": 1,
+      "porcentaje": 0,
+      "consulta": "SELECT pg_stat_statements_reset()"
+    }
+  ]
+}
