@@ -76,3 +76,29 @@ describe("almacén efímero de identidad", () => {
     expect(avisos[0]).toContain("redis_no_disponible");
   });
 });
+
+describe("contador genérico por espacio (spec 031)", () => {
+  test("memoria separa espacios y conserva registrarIntento como espacio login", async () => {
+    const memoria = crearMemoria();
+    expect(await memoria.contar("orientacion", "ip-a", 60_000)).toBe(1);
+    expect(await memoria.contar("orientacion", "ip-a", 60_000)).toBe(2);
+    expect(await memoria.contar("login", "ip-a", 60_000)).toBe(1);
+    expect(await memoria.registrarIntento("ip-a", 60_000)).toBe(2);
+  });
+
+  test("Redis usa la clave sigep:<espacio>:<clave> y la de login no cambia", async () => {
+    const cliente = clienteFalso();
+    const almacen = crearRedis(cliente);
+    expect(await almacen.contar("orientacion", "10.0.0.2", 60_000)).toBe(1);
+    expect(cliente.datos.get("sigep:orientacion:10.0.0.2")).toBe(1);
+    expect(cliente.datos.get("sigep:orientacion:10.0.0.2:ttl")).toBe(60_000);
+    await almacen.registrarIntento("10.0.0.2", 60_000);
+    expect(cliente.datos.get("sigep:login:10.0.0.2")).toBe(1);
+  });
+
+  test("Redis expone su cliente para la caché y la memoria no", () => {
+    const cliente = clienteFalso();
+    expect(crearRedis(cliente).cliente).toBe(cliente);
+    expect(crearMemoria().cliente).toBeNull();
+  });
+});

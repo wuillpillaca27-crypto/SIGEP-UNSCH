@@ -27,3 +27,7 @@ Envío de alertas (correo/Telegram con Alertmanager), logs centralizados (Loki),
 ## Criterios de éxito
 - **CE-001**: `node verificar-observabilidad.js` termina con todo en ✔ en local y en CI.
 - **CE-002**: tras ejecutar Newman o navegar el portal, el tablero muestra tráfico por ruta y estado.
+
+## Nota posterior (spec 031)
+
+La spec 031 amplía esta observabilidad: Prometheus descubre cada réplica de la API por DNS (`dns_sd_configs`), se añade el exportador de PgBouncer y el tablero «SIGEP · Capacidad». Las métricas y alertas de esta spec conservan sus nombres. Ver `specs/031-escalabilidad-capacidad/`.

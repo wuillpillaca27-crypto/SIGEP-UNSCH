@@ -109,22 +109,28 @@ const detalle = {
   },
 };
 
-function registrarSolicitudes(app, prisma, autenticar, directorio) {
+// cache: opciones de trámite por persona en Redis (spec 031). POST /api/solicitudes no la usa.
+function registrarSolicitudes(app, prisma, autenticar, directorio, { cache } = {}) {
   const router = express.Router();
   app.use("/api/solicitudes", autenticar, router);
   router.get(["/opciones", "/opciones-certificacion"], async (req, res) => {
     if (req.usuario.rol !== "estudiante") return res.status(403).json({ error: "El trámite requiere una cuenta de estudiante" });
     const soloCertificaciones = /^\/opciones-certificacion\/?$/i.test(req.path);
-    const matriculas = await opcionesDeMatricula(prisma, req.usuario.id, soloCertificaciones);
+    const calcular = () => calcularOpciones(req.usuario.id, soloCertificaciones);
+    const clave = `opciones:${req.usuario.id}:${soloCertificaciones ? "certificaciones" : "grados"}`;
+    return res.json(cache ? await cache.obtener(clave, calcular) : await calcular());
+  });
+  async function calcularOpciones(usuarioId, soloCertificaciones) {
+    const matriculas = await opcionesDeMatricula(prisma, usuarioId, soloCertificaciones);
     const programas = matriculas.filter((matricula) => !matricula.motivo)
       .map(({ tramites, ...matricula }) => ({ ...matricula, [soloCertificaciones ? "certificaciones" : "tramites"]: tramites }));
     const primera = matriculas[0];
     const programaRegistrado = primera ? { id: primera.id, nombre: primera.nombre, tipo: primera.tipo, activo: primera.activo } : null;
-    return res.json({
+    return {
       programas, matriculas, programaRegistrado,
       motivo: programas.length ? null : primera?.motivo ?? "sin_matricula",
-    });
-  });
+    };
+  }
   router.use((req, res, next) => {
     if (req.usuario.rol !== "estudiante" || !req.usuario.estudiantes.length) {
       return res.status(403).json({ error: "El trámite requiere una cuenta de estudiante" });

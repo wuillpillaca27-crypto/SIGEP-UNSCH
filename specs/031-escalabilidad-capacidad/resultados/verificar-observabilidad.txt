@@ -1,0 +1,17 @@
+✔ Prometheus recolecta pgbouncer (pgbouncer-exporter:9127) (up)
+✔ Prometheus recolecta postgres (postgres-exporter:9187) (up)
+✔ Prometheus recolecta prometheus (localhost:9090) (up)
+✔ Prometheus recolecta redis (redis-exporter:9121) (up)
+✔ Prometheus recolecta sigep-api (172.18.0.9:8000) (up)
+✔ Prometheus recolecta sigep-api (172.18.0.15:8000) (up)
+✔ Prometheus recolecta sigep-api (172.18.0.14:8000) (up)
+✔ Prometheus recolecta sigep-api (172.18.0.16:8000) (up)
+✔ Prometheus recolecta las 4 réplicas de la API (4 activas)
+✔ Prometheus recolecta PgBouncer
+✔ Prometheus tiene métricas de la API (/api/salud)
+✔ Reglas de alerta cargadas (5 reglas)
+✔ Grafana responde (estado 200)
+✔ Grafana exige iniciar sesión (estado 401)
+✔ Las métricas siguen ocultas en Nginx (estado 404)
+
+Observabilidad verificada.

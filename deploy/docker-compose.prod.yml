@@ -8,6 +8,7 @@ services:
   postgres:
     image: postgres:18.7
     restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=100"]
     environment:
       POSTGRES_DB: sigep
       POSTGRES_USER: sigep
@@ -43,15 +44,41 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Intermediario de conexiones (spec 031): solo la API pasa por aquí; migraciones, respaldos y el
+  # exportador de PostgreSQL conectan directo. Valida pool + reservas ≤ max_connections al arrancar.
+  pgbouncer:
+    build:
+      context: ./pgbouncer
+    restart: unless-stopped
+    environment:
+      PGBOUNCER_DB_HOST: postgres
+      PGBOUNCER_DB_NAME: sigep
+      PGBOUNCER_DB_USER: sigep
+      PGBOUNCER_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      SIGEP_PGBOUNCER_POOL: ${SIGEP_PGBOUNCER_POOL:-40}
+      SIGEP_PGBOUNCER_MAX_CLIENTES: ${SIGEP_PGBOUNCER_MAX_CLIENTES:-400}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # N réplicas (SIGEP_API_REPLICAS, 1-8) × P procesos (SIGEP_API_PROCESOS, 1-4) detrás de Nginx (spec 031).
   api:
     build:
       context: ../server
     restart: unless-stopped
+    deploy:
+      replicas: ${SIGEP_API_REPLICAS:-1}
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: "8000"
-      DATABASE_URL: postgresql://sigep:${POSTGRES_PASSWORD}@postgres:5432/sigep
+      DATABASE_URL: postgresql://sigep:${POSTGRES_PASSWORD}@pgbouncer:6432/sigep
+      SIGEP_API_REPLICAS: ${SIGEP_API_REPLICAS:-1}
+      SIGEP_API_PROCESOS: ${SIGEP_API_PROCESOS:-1}
+      SIGEP_DB_POOL: ${SIGEP_DB_POOL:-10}
+      SIGEP_PGBOUNCER_MAX_CLIENTES: ${SIGEP_PGBOUNCER_MAX_CLIENTES:-400}
+      SIGEP_CACHE_TTL: ${SIGEP_CACHE_TTL:-60}
+      SIGEP_CACHE_SESION_TTL: ${SIGEP_CACHE_SESION_TTL:-15}
       REDIS_URL: redis://redis:6379
       SIGEP_JWT_SECRET: ${SIGEP_JWT_SECRET:?Ejecuta node generar-secretos.js}
       CLIENT_ORIGINS: ${SIGEP_ORIGEN_PUBLICO:?Define SIGEP_ORIGEN_PUBLICO}
@@ -62,10 +89,12 @@ services:
     depends_on:
       migraciones:
         condition: service_completed_successfully
+      pgbouncer:
+        condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/api/salud"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -179,6 +208,16 @@ services:
       REDIS_ADDR: redis://redis:6379
     depends_on:
       redis:
+        condition: service_healthy
+
+  pgbouncer-exporter:
+    image: prometheuscommunity/pgbouncer-exporter:latest
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    # La contraseña llega desde .env.prod (no versionado) al componer la URL de conexión.
+    command: ["--pgBouncer.connectionString=postgres://sigep:${POSTGRES_PASSWORD}@pgbouncer:6432/pgbouncer?sslmode=disable"]
+    depends_on:
+      pgbouncer:
         condition: service_healthy
 
   grafana:

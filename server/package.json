@@ -20,7 +20,9 @@
     "test:api:humo": "node ../tests/ejecutar.js humo",
     "test:api:limitador": "node ../tests/ejecutar.js limitador",
     "test:api:carga": "node ../tests/ejecutar.js carga",
-    "test:api:estres": "node ../tests/ejecutar.js estres"
+    "test:api:estres": "node ../tests/ejecutar.js estres",
+    "test:api:capacidad": "node ../tests/ejecutar.js capacidad",
+    "test:api:replicas": "node ../tests/ejecutar.js replicas"
   },
   "keywords": [],
   "author": "",
