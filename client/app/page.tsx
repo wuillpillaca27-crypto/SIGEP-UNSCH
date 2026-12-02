@@ -42,7 +42,8 @@ export default function Home() {
             src="/escudo-unsch.png"
             alt="Escudo de la UNSCH"
             width={92}
-            height={120}
+            height={121}
+            style={{ height: "auto" }}
           />
           <span>ESCUELA DE<br /><strong>POSGRADO</strong></span>
         </div>

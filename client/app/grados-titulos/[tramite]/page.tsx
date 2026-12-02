@@ -6,6 +6,8 @@ export function generateStaticParams() {
   return [...Object.keys(tramites), "requisitos"].map((tramite) => ({ tramite }));
 }
 
+export const instant = false;
+
 export default async function PaginaTramite({ params }: { params: Promise<{ tramite: string }> }) {
   const { tramite } = await params;
   if (tramite === "requisitos") return <Orientacion />;
