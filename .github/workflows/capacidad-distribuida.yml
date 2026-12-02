@@ -1,0 +1,218 @@
+name: Capacidad distribuida
+
+# Spec 032: el perfil "capacidad" de la spec 031 repartido entre 1-5 ejecutores gratuitos de GitHub contra un
+# servidor de pruebas PROPIO. Solo se lanza a mano. Úsalo solo contra servidores propios y autorizados:
+# specs/032-k6-distribuido/quickstart.md.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL HTTPS de la API del servidor de pruebas (p. ej. https://pruebas.ejemplo/api). Nunca producción en uso."
+        required: true
+        type: string
+      generadores:
+        description: "Generadores (ejecutores) que reparten la carga"
+        required: true
+        type: choice
+        options: ["1", "2", "3", "4", "5"]
+        default: "4"
+      perfil:
+        description: "humo: comprobación corta · capacidad: escalones 40-220/s + 10 min sostenidos (requiere aprobación)"
+        required: true
+        type: choice
+        options: [humo, capacidad]
+        default: humo
+      meta_por_segundo:
+        description: "Meta de recorridos/s (1-220)"
+        required: true
+        type: string
+        default: "220"
+      confirmacion:
+        description: "Escribe exactamente el dominio de base_url para confirmar"
+        required: true
+        type: string
+      entorno_de_pruebas:
+        description: "Solo si el servidor de pruebas está en un subdominio de producción institucional (unsch.edu.pe)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+# Una sola medición a la vez (RF-006): la siguiente espera.
+concurrency:
+  group: capacidad-distribuida
+  cancel-in-progress: false
+
+env:
+  IMAGEN_K6: grafana/k6:2.4.0
+
+jobs:
+  validar:
+    name: Validar entradas y destino
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      host: ${{ steps.validar.outputs.host }}
+      origen: ${{ steps.validar.outputs.origen }}
+      ruta_api: ${{ steps.validar.outputs.ruta_api }}
+      perfil: ${{ steps.validar.outputs.perfil }}
+      meta: ${{ steps.validar.outputs.meta }}
+      generadores: ${{ steps.validar.outputs.generadores }}
+      segmentos: ${{ steps.validar.outputs.segmentos }}
+      secuencia: ${{ steps.validar.outputs.secuencia }}
+      fracciones: ${{ steps.validar.outputs.fracciones }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Salvaguardas (confirmación, dominio, HTTPS, IP pública, certificado y semilla)
+        id: validar
+        env:
+          ENTRADA_BASE_URL: ${{ inputs.base_url }}
+          ENTRADA_GENERADORES: ${{ inputs.generadores }}
+          ENTRADA_PERFIL: ${{ inputs.perfil }}
+          ENTRADA_META: ${{ inputs.meta_por_segundo }}
+          ENTRADA_CONFIRMACION: ${{ inputs.confirmacion }}
+          ENTRADA_ENTORNO_DE_PRUEBAS: ${{ inputs.entorno_de_pruebas }}
+          SIGEP_DOMINIOS_PRODUCCION: ${{ vars.SIGEP_DOMINIOS_PRODUCCION }}
+          SIGEP_CARGA_SEMILLA: ${{ secrets.SIGEP_CARGA_SEMILLA }}
+        run: node tests/distribuida/validar-entradas.js
+
+  # Perfil capacidad: espera a que un revisor del entorno protegido la apruebe (RF-006a).
+  aprobacion:
+    name: Aprobación de un revisor
+    needs: validar
+    if: inputs.perfil == 'capacidad'
+    runs-on: ubuntu-latest
+    environment: capacidad-distribuida
+    steps:
+      - name: Aprobada
+        run: echo "Medición de capacidad aprobada contra ${{ needs.validar.outputs.host }}"
+
+  sincronizar:
+    name: Fijar el inicio común
+    needs: [validar, aprobacion]
+    if: >-
+      always() && needs.validar.result == 'success' &&
+      (needs.aprobacion.result == 'success' || needs.aprobacion.result == 'skipped')
+    runs-on: ubuntu-latest
+    outputs:
+      inicio: ${{ steps.inicio.outputs.inicio }}
+    steps:
+      - name: Inicio común (ahora + 6 min)
+        id: inicio
+        run: |
+          inicio=$(( $(date +%s) * 1000 + 360000 ))
+          echo "inicio=$inicio" >> "$GITHUB_OUTPUT"
+          echo "Los generadores empezarán a medir a las $(date -u -d @$((inicio / 1000)) +%H:%M:%S) UTC"
+
+  generador:
+    name: Generador ${{ matrix.segmento }}
+    needs: [validar, sincronizar]
+    if: always() && needs.sincronizar.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        segmento: ${{ fromJSON(needs.validar.outputs.segmentos) }}
+    env:
+      ORIGEN: ${{ needs.validar.outputs.origen }}
+      RUTA_API: ${{ needs.validar.outputs.ruta_api }}
+      SEGMENTO: ${{ matrix.segmento }}
+      SEGMENTOS: ${{ needs.validar.outputs.generadores }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Descargar k6
+        run: docker pull "$IMAGEN_K6"
+      - name: Latencia base
+        run: |
+          mkdir -p salida && chmod 777 salida
+          node tests/distribuida/latencia.js "$ORIGEN$RUTA_API" "$SEGMENTO" "salida/latencia-$SEGMENTO.json"
+      - name: k6 (segmento ${{ matrix.segmento }})
+        env:
+          SIGEP_CARGA_SEMILLA: ${{ secrets.SIGEP_CARGA_SEMILLA }}
+          FRACCION: ${{ fromJSON(needs.validar.outputs.fracciones)[matrix.segmento] }}
+          SECUENCIA: ${{ needs.validar.outputs.secuencia }}
+          PERFIL: ${{ needs.validar.outputs.perfil == 'capacidad' && 'capacidad' || 'humo-distribuido' }}
+          META: ${{ needs.validar.outputs.meta }}
+          INICIO_COMUN: ${{ needs.sincronizar.outputs.inicio }}
+        run: |
+          vus=$([ "$PERFIL" = "capacidad" ] && echo 600 || echo 10)
+          inicial=$(node -e "console.log(require('./server/scripts/cuentas-derivadas').rangoDeSegmento(+process.argv[1], +process.argv[2], +process.argv[3]).inicial)" "$SEGMENTO" "$SEGMENTOS" "$vus")
+          # La semilla pasa al contenedor como variable de entorno (sin su valor en la línea de órdenes).
+          docker run --rm -e SIGEP_CARGA_SEMILLA -e K6_NO_USAGE_REPORT=true \
+            -v "$PWD/tests/k6:/scripts:ro" -v "$PWD/salida:/salida" "$IMAGEN_K6" run \
+            --execution-segment "$FRACCION" --execution-segment-sequence "$SECUENCIA" /scripts/perfiles.js \
+            -e BASE_URL="$ORIGEN" -e API_RUTA="$RUTA_API" -e PERFIL="$PERFIL" -e CUENTAS=semilla \
+            -e SEGMENTO="$SEGMENTO" -e SEGMENTOS="$SEGMENTOS" -e CUENTA_INICIAL="$inicial" -e SIGEP_CAPACIDAD_VUS="$vus" \
+            -e META="$META" -e INICIO_COMUN="$INICIO_COMUN" -e PARCIAL_JSON="/salida/parcial-$SEGMENTO.json"
+      - name: Resultado parcial
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: parcial-${{ matrix.segmento }}
+          path: salida/
+          retention-days: 7
+          if-no-files-found: warn
+
+  combinar:
+    name: Resumen combinado
+    needs: [validar, sincronizar, generador]
+    if: always() && needs.sincronizar.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Descargar resultados parciales
+        uses: actions/download-artifact@v7
+        with:
+          pattern: parcial-*
+          path: entrada
+      - name: Contexto de la ejecución
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANZADO_POR: ${{ github.actor }}
+          DOMINIO: ${{ needs.validar.outputs.host }}
+          ENTORNO_DE_PRUEBAS: ${{ inputs.entorno_de_pruebas }}
+          DESTINO: ${{ needs.validar.outputs.origen }}${{ needs.validar.outputs.ruta_api }}
+        run: |
+          aprobado=""
+          if [ "${{ needs.validar.outputs.perfil }}" = "capacidad" ]; then
+            aprobado=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/approvals" \
+              --jq '[.[] | select(.state == "approved") | .user.login] | join(", ")' || true)
+          fi
+          APROBADO_POR="$aprobado" node -e '
+            const e = process.env;
+            require("fs").writeFileSync("contexto.json", JSON.stringify({
+              ejecucion: String(e.GITHUB_RUN_ID), lanzadoPor: e.LANZADO_POR, aprobadoPor: e.APROBADO_POR || null,
+              dominio: e.DOMINIO, destino: e.DESTINO, entornoDePruebas: e.ENTORNO_DE_PRUEBAS === "true" }));'
+      - name: Combinar y buscar fugas
+        env:
+          SIGEP_CARGA_SEMILLA: ${{ secrets.SIGEP_CARGA_SEMILLA }}
+        run: |
+          node tests/distribuida/combinar.js --entrada entrada --salida resumen \
+            --generadores "${{ needs.validar.outputs.generadores }}" --contexto contexto.json > /dev/null
+          cat resumen/resumen-distribuido.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Resumen distribuido
+        uses: actions/upload-artifact@v7
+        with:
+          name: resumen-distribuido
+          path: resumen/
+          retention-days: 30

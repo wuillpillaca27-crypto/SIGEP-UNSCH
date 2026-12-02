@@ -27,7 +27,8 @@ function leerCookie(req, nombre) {
 
 const LIMITE_LOGIN_PREDETERMINADO = 10;
 
-// SIGEP_LOGIN_LIMITE solo existe para pruebas de carga: en producción el límite es siempre 10.
+// SIGEP_LOGIN_LIMITE solo existe para pruebas de carga: en producción el límite es siempre 10, salvo en un
+// servidor de pruebas con el modo explícito SIGEP_SERVIDOR_PRUEBAS=1 (spec 032), que nunca usa producción.
 function resolverLimiteLogin(env = process.env) {
   const valor = env.SIGEP_LOGIN_LIMITE;
   if (valor === undefined || valor === "") return LIMITE_LOGIN_PREDETERMINADO;
@@ -35,7 +36,7 @@ function resolverLimiteLogin(env = process.env) {
     throw new Error("SIGEP_LOGIN_LIMITE debe ser un entero positivo.");
   }
   const limite = Number(valor);
-  if (env.NODE_ENV === "production" && limite !== LIMITE_LOGIN_PREDETERMINADO) {
+  if (env.NODE_ENV === "production" && limite !== LIMITE_LOGIN_PREDETERMINADO && env.SIGEP_SERVIDOR_PRUEBAS !== "1") {
     throw new Error("SIGEP_LOGIN_LIMITE no puede ser distinto de 10 en producción.");
   }
   return limite;

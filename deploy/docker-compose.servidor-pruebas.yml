@@ -1,0 +1,21 @@
+# Capa SOLO para un servidor de pruebas de carga (spec 032). NUNCA se usa en producción.
+#   docker compose --env-file .env.servidor-pruebas -f docker-compose.prod.yml -f docker-compose.servidor-pruebas.yml up -d --build --wait
+# - Activa el modo explícito de servidor de pruebas: la API acepta un límite de login elevado y la siembra
+#   de cuentas derivadas de SIGEP_CARGA_SEMILLA (contracts/cuentas-derivadas.md).
+# - Nginx usa el mismo nginx.conf de producción con el limit_req de /api/ elevado: los generadores salen de
+#   pocas IP. El archivo de producción no cambia.
+services:
+  api:
+    environment:
+      SIGEP_SERVIDOR_PRUEBAS: "1"
+      SIGEP_LOGIN_LIMITE: ${SIGEP_LOGIN_LIMITE:-1000}
+      SIGEP_CARGA_SEMILLA: ${SIGEP_CARGA_SEMILLA:?Define SIGEP_CARGA_SEMILLA en .env.servidor-pruebas (ver specs/032-k6-distribuido/quickstart.md)}
+
+  nginx:
+    command:
+      - sh
+      - -c
+      - >-
+        grep -q 'rate=20r/s' /etc/nginx/nginx.conf && grep -q 'burst=40 ' /etc/nginx/nginx.conf &&
+        sed -e 's#rate=20r/s#rate=5000r/s#' -e 's#burst=40 #burst=10000 #' /etc/nginx/nginx.conf > /tmp/nginx-pruebas.conf &&
+        exec nginx -c /tmp/nginx-pruebas.conf -g 'daemon off;'

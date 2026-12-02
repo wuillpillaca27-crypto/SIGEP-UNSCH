@@ -45,6 +45,10 @@ Variables en `.env.prod` (valores por defecto en `.env.prod.example`):
 
 Tras cambiarlas, repite `up -d --wait`. El limitador de login (10 por minuto e IP) y el control de ráfagas de Nginx no cambian. Si una réplica muere de golpe, Nginx puede devolver un 502 por proceso hasta marcarla caída (unos segundos); un `docker compose up` normal la recrea y vuelve a recibir tráfico sola. La API mantiene las conexiones keep-alive 65 s, más que los 60 s del `upstream` de Nginx: si fuera al revés, Nginx recibiría `Connection reset by peer` y retiraría réplicas sanas durante unos segundos (spec 031, R18).
 
+## Servidor de pruebas de carga (spec 032)
+
+Solo para un servidor de pruebas **propio**, nunca en producción: `docker-compose.servidor-pruebas.yml` se añade sobre el Compose de producción, activa `SIGEP_SERVIDOR_PRUEBAS=1` (límite de login elevado y siembra de cuentas derivadas de `SIGEP_CARGA_SEMILLA`) y eleva el `limit_req` de Nginx sin modificar `nginx/nginx.conf`. Plantilla sin secretos: `.env.servidor-pruebas.example`. Preparación, siembra y lanzamiento de la medición desde GitHub Actions: `specs/032-k6-distribuido/quickstart.md`.
+
 ## Respaldos
 
 El servicio `respaldo` guarda cada día en `deploy/respaldos/` un `sigep-<fecha>.dump` (base) y un `documentos-<fecha>.tar.gz`, y borra los de más de 7 días. Copia esa carpeta fuera del servidor con regularidad.

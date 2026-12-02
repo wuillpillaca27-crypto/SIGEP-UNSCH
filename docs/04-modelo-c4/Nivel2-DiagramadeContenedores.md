@@ -63,6 +63,31 @@ flowchart LR
 - El presupuesto de conexiones (réplicas × procesos × `SIGEP_DB_POOL` ≤ `SIGEP_PGBOUNCER_MAX_CLIENTES`) se valida al arrancar.
 - Decisiones y medición: `specs/031-escalabilidad-capacidad/`.
 
+## Medición distribuida contra un servidor de pruebas (spec 032)
+
+```mermaid
+flowchart LR
+  Resp["Responsable de calidad
+(lanza a mano; un revisor aprueba la capacidad)"]
+  GHA["GitHub Actions (ubuntu-latest)
+validar → aprobación → sincronizar"]
+  Gen["Generadores k6 1..5
+(un segmento de carga cada uno)"]
+  Comb["Trabajo combinar
+(resumen JSON + Markdown)"]
+  NginxP["Nginx del servidor de pruebas (HTTPS)"]
+  APIP["API SIGEP en modo SIGEP_SERVIDOR_PRUEBAS=1
+(cuentas derivadas de la semilla)"]
+  Resp --> GHA --> Gen
+  Gen -->|"HTTPS, inicio común"| NginxP --> APIP
+  Gen -->|"parciales"| Comb
+```
+
+- Solo se dirige a servidores de pruebas propios, nunca a producción en uso: el flujo bloquea `unsch.edu.pe` y sus subdominios salvo que se marque explícitamente un entorno de pruebas, y exige HTTPS público, una confirmación escrita y la aprobación de un revisor para el perfil capacidad.
+- La semilla de las cuentas de carga vive solo como secreto del repositorio y en el `.env` del servidor de pruebas.
+- El modo `SIGEP_SERVIDOR_PRUEBAS` nunca se activa en el despliegue de producción.
+- Decisiones: `specs/032-k6-distribuido/`.
+
 ## Objetivo Sprint 2
 
 Capas internas separadas no se agregan como contenedores actuales; la caché en Redis y Swagger/OpenAPI ya existen (specs 012 y 031). Si se aprueba una arquitectura futura, se documentará por separado antes de implementarla.

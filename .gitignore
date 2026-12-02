@@ -9,6 +9,7 @@ server/coverage/
 server/uploads/
 
 !deploy/.env.prod.example
+!deploy/.env.servidor-pruebas.example
 deploy/respaldos/
 
 reportes/
