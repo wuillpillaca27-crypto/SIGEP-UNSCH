@@ -23,7 +23,7 @@ jobs:
       contents: read
     steps:
       - name: Definir carpeta de salida
-        run: echo "PAGES_OUTPUT_DIR=${{ runner.temp }}/sigep-pages" >> "$GITHUB_ENV"
+        run: echo "PAGES_OUTPUT_DIR=/tmp/sigep-pages" >> "$GITHUB_ENV"
       - name: Obtener el repositorio
         uses: actions/checkout@v7
       - name: Preparar Node.js 24
