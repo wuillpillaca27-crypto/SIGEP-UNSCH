@@ -33,6 +33,8 @@ Las relaciones indican llamadas/comunicación visibles en el diseño del código
 
 En Docker Compose (`deploy/docker-compose.prod.yml` y, para pruebas, `server/docker-compose.test.yml`), los contenedores lógicos anteriores se ejecutan así:
 
+En el entorno de pruebas, `api` se construye desde `server/Dockerfile` y espera a que `postgres` supere su health check antes de iniciar; la aplicación publica `GET /metrics` para Prometheus. Esto describe la configuración versionada de prueba, no confirma que Docker esté ejecutándose en el entorno local.
+
 ```mermaid
 flowchart LR
   Usuario["Personas usuarias"]

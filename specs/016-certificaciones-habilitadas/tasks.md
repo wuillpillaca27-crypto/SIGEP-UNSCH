@@ -26,6 +26,7 @@ description: "Tareas de implementación de Certificaciones habilitadas"
 
 ---
 
+  Evidencia: `server/src/test/postgres-suite.js`.
 ## Phase 2: Foundational (Blocking Prerequisites)
 
 **Purpose**: Fijar la regla de elegibilidad y el contrato compartido antes de implementar la UI.
@@ -36,6 +37,7 @@ description: "Tareas de implementación de Certificaciones habilitadas"
 
 ---
 
+  Evidencia: `specs/016-certificaciones-habilitadas/contracts/opciones-certificacion.md`.
 ## Phase 3: User Story 1 - Acceder a las certificaciones permitidas (Priority: P1) 🎯 MVP
 
 **Goal**: Determinar la elegibilidad desde el servidor, redirigir las sesiones ausentes y mostrar opciones o una explicación útil.
@@ -45,19 +47,25 @@ description: "Tareas de implementación de Certificaciones habilitadas"
 ### Tests for User Story 1
 
 - [X] T003 [P] [US1] Añadir pruebas de contrato e integración para `GET /solicitudes/opciones-certificacion` en `server/src/solicitudes.test.js`: 401, rol incorrecto, sin estudiante, programa inactivo, tipo no certificable, sin plantillas activas, y programa elegible con requisitos solo propios.
+  Evidencia: `server/src/solicitudes.test.js`.
 - [X] T004 [P] [US1] Añadir pruebas del asistente de Certificaciones para sesión ausente, retorno al login, elegibilidad, selector, ayuda y motivos en `client/app/__tests__/certificaciones/asistente.test.tsx`.
 
+  Evidencia: `client/app/__tests__/certificaciones/asistente.test.tsx`.
 ### Implementation for User Story 1
 
 - [X] T005 [US1] Implementar `GET /api/solicitudes/opciones-certificacion` en `server/src/solicitudes.js`, usando la matrícula autenticada y las condiciones de `Programa.activo` y `PlantillaRequisito.activo` descritas en `data-model.md`.
+  Evidencia: `server/src/solicitudes.js`.
 - [X] T006 [US1] Mantener la validación del endpoint bajo autenticación y rol estudiante, y devolver motivos distintos para matrícula ausente, programa inactivo, tipo no certificable o requisitos inexistentes en `server/src/solicitudes.js`.
-- [X] T007 [US1] Crear `client/app/certificaciones/iniciar-solicitud/asistente.tsx` como flujo aislado: consultar sesión/opciones, redirigir 401 al login con retorno local, mostrar selectores solo con datos asociados a la matrícula y ofrecer Ayuda cuando no haya opción.
+  Evidencia: `server/src/solicitudes.js`.
+- [X] T007 [US1] Crear `client/app/grados-titulos/iniciar-solicitud/asistente.tsx` como flujo aislado: consultar sesión/opciones, redirigir 401 al login con retorno local, mostrar selectores solo con datos asociados a la matrícula y ofrecer Ayuda cuando no haya opción.
+  Evidencia: `client/app/grados-titulos/iniciar-solicitud/asistente.tsx` y `client/app/__tests__/certificaciones/asistente.test.tsx` implementan y prueban consulta de opciones, retorno y matricula.
 - [X] T008 [US1] Actualizar `client/app/certificaciones/iniciar-solicitud/page.tsx` para montar el asistente aislado sin tocar header, portada, login ni rutas de Grados y Títulos.
 
 **Checkpoint**: Una cuenta estudiante solo ve opciones autorizadas por su propia matrícula; los demás casos explican la causa sin crear expedientes.
 
 ---
 
+  Evidencia: `client/app/certificaciones/iniciar-solicitud/page.tsx`.
 ## Phase 4: User Story 2 - Completar y seguir una solicitud de certificación (Priority: P2)
 
 **Goal**: Completar los cuatro pasos con persistencia de borrador, presentación y seguimiento existentes.
@@ -67,28 +75,36 @@ description: "Tareas de implementación de Certificaciones habilitadas"
 ### Tests for User Story 2
 
 - [X] T009 [P] [US2] Añadir pruebas para selector y flujo de cuatro pasos, borrador retomado, error de sesión vencida, presentación y enlace a Mis Trámites en `client/app/__tests__/certificaciones/asistente.test.tsx`.
+  Evidencia: `client/app/__tests__/certificaciones/asistente.test.tsx`.
 - [X] T010 [P] [US2] Añadir pruebas de `POST /solicitudes` que rechacen `programaId` ajeno/no coincidente y confirmen la persistencia de expediente, requisitos e historial en `server/src/solicitudes.test.js`.
 
+  Evidencia: `server/src/solicitudes.test.js`.
 ### Implementation for User Story 2
 
 - [X] T011 [US2] Extender `solicitudes.crear` con `programaId` opcional en `client/app/grados-titulos/solicitudes-api.ts`, conservando las llamadas actuales de Grados y Títulos.
+  Evidencia: `client/app/grados-titulos/solicitudes-api.ts`.
 - [X] T012 [US2] Validar `programaId` recibido contra `Estudiante.programaId` en `server/src/solicitudes.js` antes de crear o devolver un borrador; conservar la validación de `Programa.activo` y las plantillas activas definidas en `data-model.md`.
-- [X] T013 [US2] Implementar en `client/app/certificaciones/iniciar-solicitud/asistente.tsx` los pasos programa/certificación, requisitos, documentos y confirmación con guardado/retoma de borrador, presentación y enlace al expediente.
+  Evidencia: `server/src/solicitudes.js`.
+- [X] T013 [US2] Implementar en `client/app/grados-titulos/iniciar-solicitud/asistente.tsx` los pasos programa/certificación, requisitos, documentos y confirmación con guardado/retoma de borrador, presentación y enlace al expediente.
+  Evidencia: `client/app/grados-titulos/iniciar-solicitud/asistente.tsx` y `client/app/__tests__/certificaciones/asistente.test.tsx` cubren los cinco pasos, guardado, retoma y presentacion.
 - [X] T014 [US2] Confirmar desde el asistente de Certificaciones el seguimiento existente de todos los tipos de trámite en `client/app/mis-tramites/expedientes/seguimiento.tsx` sin cambiar su comportamiento visual ni el de Grados y Títulos.
 
 **Checkpoint**: Una solicitud autorizada conserva titularidad, requisitos, PDF, código, historial y seguimiento en Mis Trámites.
 
 ---
 
+  Evidencia: `client/app/mis-tramites/expedientes/seguimiento.tsx`.
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 **Purpose**: Verificar capas afectadas, seguridad y ausencia de regresiones.
 
 - [X] T015 Ejecutar Jest con cobertura en `server/` y `client/`, además de `npm run build` en `client/`; registrar resultados y limitaciones de datos oficiales en `specs/016-certificaciones-habilitadas/quickstart.md`.
-- [X] T016 Revisar `git diff` para confirmar que no cambiaron el header, la portada, el login, el esquema de base de datos ni los módulos ajenos en `client/` y `server/`.
+  Evidencia: `specs/016-certificaciones-habilitadas/quickstart.md`.
+- [ ] T016 Revisar `git diff` para confirmar que no cambiaron el header, la portada, el login, el esquema de base de datos ni los módulos ajenos en `client/` y `server/`.
 
 ---
 
+  Pendiente justificado: la revision del diff no tiene evidencia/versionado recuperable que demuestre el alcance historico revisado. Cierre: registrar un resumen de diff verificable en una revision documental futura.
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

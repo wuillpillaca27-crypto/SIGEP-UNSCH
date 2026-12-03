@@ -26,11 +26,11 @@ No hay cambios de servidor, esquema o modelo de datos. El único fundamento com�
 
 **Prueba independiente**: Ejecutar `npm test` desde `client/`; la prueba de humo pasa con código 0, identifica su nombre y estado, y una aserción fallida muestra valores esperado y recibido con código distinto de 0.
 
-- [X] T001 [US1] Actualizar `client/package.json` con las devDependencies Vitest, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, jsdom y MSW, más el script exacto `"test": "vitest --run"`; respetar justificaciones de `specs/007-pruebas-frontend/research.md`.
-- [X] T002 [US1] Actualizar `client/package-lock.json` para sincronizar las dependencias de desarrollo declaradas en `client/package.json`.
-- [X] T003 [US1] Crear `client/vitest.config.ts` con entorno `jsdom`, reporter `verbose` para mostrar nombre y estado por caso, setup `./vitest.setup.ts`, alias `@/*` → raíz `client/` (igual a `client/tsconfig.json`) y `TZ=America/Lima` antes de iniciar la ejecución de pruebas.
-- [X] T004 [US1] Crear `client/vitest.setup.ts` para cargar `@testing-library/jest-dom/vitest` y configurar MSW: iniciar antes de la suite, restablecer handlers después de cada caso y cerrar después de la suite.
-- [X] T005 [US1] Crear `client/app/__tests__/lib/runner.test.ts` como prueba de humo del runner que verifique que ejecuta una aserción y reporta nombre/estado del caso.
+- [X] T001 [US1] Actualizar `client/package.json` con las devDependencies Vitest, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, jsdom y MSW, más el script exacto `"test": "vitest --run"`; respetar justificaciones de `specs/007-pruebas-frontend/research.md`. Evidencia: `client/package.json`, `client/package-lock.json`; configuración actual equivalente migrada a Jest por `specs/010-migrar-pruebas-frontend-jest/tasks.md`.
+- [X] T002 [US1] Actualizar `client/package-lock.json` para sincronizar las dependencias de desarrollo declaradas en `client/package.json`. Evidencia: `client/package-lock.json`; deps del runner vigente documentadas en `client/package.json` y migración Jest en spec 010.
+- [X] T003 [US1] Crear `client/vitest.config.ts` con entorno `jsdom`, reporter `verbose` para mostrar nombre y estado por caso, setup `./vitest.setup.ts`, alias `@/*` → raíz `client/` (igual a `client/tsconfig.json`) y `TZ=America/Lima` antes de iniciar la ejecución de pruebas. Evidencia vigente: `client/jest.config.js`, `client/tsconfig.json`; Vitest fue sustituido por Jest según `specs/010-migrar-pruebas-frontend-jest/tasks.md`.
+- [X] T004 [US1] Crear `client/vitest.setup.ts` para cargar `@testing-library/jest-dom/vitest` y configurar MSW: iniciar antes de la suite, restablecer handlers después de cada caso y cerrar después de la suite. Evidencia vigente: `client/jest.setup.ts`; el setup conserva MSW y jest-dom bajo Jest tras la migración de spec 010.
+- [X] T005 [US1] Crear `client/app/__tests__/lib/runner.test.ts` como prueba de humo del runner que verifique que ejecuta una aserción y reporta nombre/estado del caso. Evidencia: `client/app/__tests__/lib/runner.test.ts` usa Jest y verifica la aserción/alias/zona horaria.
 
 **Punto de control**: `npm test` ejecuta Vitest en una sola corrida y no requiere servicios reales.
 
@@ -42,7 +42,7 @@ No hay cambios de servidor, esquema o modelo de datos. El único fundamento com�
 
 **Prueba independiente**: Ejecutar el archivo de esta historia de forma aislada y comprobar formatos bajo `America/Lima`, entradas inválidas, estados desconocidos y límites de truncado.
 
-- [ ] T006 [P] [US2] Crear `client/app/__tests__/lib/utils.test.ts` con casos para `formatearFecha`, `formatearFechaHora`, `infoEstado`, `nombreCompleto` y `truncar`, conforme al comportamiento actual documentado en `specs/007-pruebas-frontend/spec.md`.
+- [X] T006 [P] [US2] Crear `client/app/__tests__/lib/utils.test.ts` con casos para `formatearFecha`, `formatearFechaHora`, `infoEstado`, `nombreCompleto` y `truncar`, conforme al comportamiento actual documentado en `specs/007-pruebas-frontend/spec.md`. Evidencia: `client/app/__tests__/lib/utils.test.ts`.
 
 ---
 
@@ -52,7 +52,7 @@ No hay cambios de servidor, esquema o modelo de datos. El único fundamento com�
 
 **Prueba independiente**: Ejecutar el archivo de API aisladamente; MSW observa solicitudes y simula respuestas sin llamar al servidor real.
 
-- [ ] T007 [P] [US3] Crear `client/app/__tests__/lib/api.test.ts` para GET/POST/PUT/PATCH/DELETE, JSON, Content-Type, respuestas exitosas, prioridad de errores, JSON no parseable, red y ausencia actual de lectura de token/Authorization.
+- [X] T007 [P] [US3] Crear `client/app/__tests__/lib/api.test.ts` para GET/POST/PUT/PATCH/DELETE, JSON, Content-Type, respuestas exitosas, prioridad de errores, JSON no parseable, red y ausencia actual de lectura de token/Authorization. Evidencia: `client/app/__tests__/lib/api.test.ts`.
 
 ---
 
@@ -62,13 +62,13 @@ No hay cambios de servidor, esquema o modelo de datos. El único fundamento com�
 
 **Prueba independiente**: Ejecutar cada archivo por separado con `api` aislado; cada caso comprueba el contrato de su servicio sin requerir red ni servidor.
 
-- [ ] T008 [P] [US4] Crear `client/app/__tests__/services/auth.service.test.ts` para login, perfil y logout según `client/app/services/auth.service.ts`.
-- [ ] T009 [P] [US4] Crear `client/app/__tests__/services/estudiantes.service.test.ts` para rutas, paginación, búsqueda, obtención y eliminación según `client/app/services/estudiantes.service.ts`.
-- [ ] T010 [P] [US4] Crear `client/app/__tests__/services/expedientes.service.test.ts` para listado, estado, parámetros opcionales y cuerpo según `client/app/services/expedientes.service.ts`.
-- [ ] T011 [P] [US4] Crear `client/app/__tests__/services/usuarios.service.test.ts` para listado, filtro de rol y cambio de estado según `client/app/services/usuarios.service.ts`.
-- [ ] T012 [P] [US4] Crear `client/app/__tests__/services/programas.service.test.ts` para listado, filtro opcional y respuesta según `client/app/services/programas.service.ts`.
-- [ ] T013 [P] [US4] Crear `client/app/__tests__/services/documentos.service.test.ts` para verificación QR, exportación SUNEDU y respuestas según `client/app/services/documentos.service.ts`.
-- [ ] T014 [P] [US4] Crear `client/app/__tests__/services/auditoria.service.test.ts` para listado, paginación, búsqueda y respuesta según `client/app/services/auditoria.service.ts`.
+- [X] T008 [P] [US4] Crear `client/app/__tests__/services/auth.service.test.ts` para login, perfil y logout según `client/app/services/auth.service.ts`. Evidencia: `client/app/__tests__/services/auth.service.test.ts`.
+- [X] T009 [P] [US4] Crear `client/app/__tests__/services/estudiantes.service.test.ts` para rutas, paginación, búsqueda, obtención y eliminación según `client/app/services/estudiantes.service.ts`. Evidencia: `client/app/__tests__/services/estudiantes.service.test.ts`.
+- [X] T010 [P] [US4] Crear `client/app/__tests__/services/expedientes.service.test.ts` para listado, estado, parámetros opcionales y cuerpo según `client/app/services/expedientes.service.ts`. Evidencia: `client/app/__tests__/services/expedientes.service.test.ts`.
+- [X] T011 [P] [US4] Crear `client/app/__tests__/services/usuarios.service.test.ts` para listado, filtro de rol y cambio de estado según `client/app/services/usuarios.service.ts`. Evidencia: `client/app/__tests__/services/usuarios.service.test.ts`.
+- [X] T012 [P] [US4] Crear `client/app/__tests__/services/programas.service.test.ts` para listado, filtro opcional y respuesta según `client/app/services/programas.service.ts`. Evidencia: `client/app/__tests__/services/programas.service.test.ts`.
+- [X] T013 [P] [US4] Crear `client/app/__tests__/services/documentos.service.test.ts` para verificación QR, exportación SUNEDU y respuestas según `client/app/services/documentos.service.ts`. Evidencia: `client/app/__tests__/services/documentos.service.test.ts`.
+- [X] T014 [P] [US4] Crear `client/app/__tests__/services/auditoria.service.test.ts` para listado, paginación, búsqueda y respuesta según `client/app/services/auditoria.service.ts`. Evidencia: `client/app/__tests__/services/auditoria.service.test.ts`.
 
 ---
 
@@ -78,9 +78,9 @@ No hay cambios de servidor, esquema o modelo de datos. El único fundamento com�
 
 **Prueba independiente**: Ejecutar cada archivo aisladamente con renderizado de hooks, temporizadores controlados y promesas resueltas en orden elegido.
 
-- [ ] T015 [P] [US5] Crear `client/app/__tests__/hooks/usePaginacion.test.tsx` para valores iniciales, `porPagina`, asignación directa por `irA` y reinicio según `client/app/hooks/usePaginacion.ts`.
-- [ ] T016 [P] [US5] Crear `client/app/__tests__/hooks/useBuscar.test.tsx` para texto sincrónico, debounce predeterminado de 300 ms y espera personalizada según `client/app/hooks/useBuscar.ts`.
-- [ ] T017 [P] [US5] Crear `client/app/__tests__/hooks/useFetch.test.tsx` para inicio, éxito, error, recarga, descarte de solicitudes obsoletas y desmontaje según `client/app/hooks/useFetch.ts`.
+- [X] T015 [P] [US5] Crear `client/app/__tests__/hooks/usePaginacion.test.tsx` para valores iniciales, `porPagina`, asignación directa por `irA` y reinicio según `client/app/hooks/usePaginacion.ts`. Evidencia: `client/app/__tests__/hooks/usePaginacion.test.tsx`.
+- [X] T016 [P] [US5] Crear `client/app/__tests__/hooks/useBuscar.test.tsx` para texto sincrónico, debounce predeterminado de 300 ms y espera personalizada según `client/app/hooks/useBuscar.ts`. Evidencia: `client/app/__tests__/hooks/useBuscar.test.tsx`.
+- [X] T017 [P] [US5] Crear `client/app/__tests__/hooks/useFetch.test.tsx` para inicio, éxito, error, recarga, descarte de solicitudes obsoletas y desmontaje según `client/app/hooks/useFetch.ts`. Evidencia: `client/app/__tests__/hooks/useFetch.test.tsx`.
 
 ---
 
@@ -90,20 +90,21 @@ No hay cambios de servidor, esquema o modelo de datos. El único fundamento com�
 
 **Prueba independiente**: Ejecutar el archivo de cada componente aislado en jsdom; comprobar roles/atributos accesibles y acciones visibles de usuario.
 
-- [ ] T018 [P] [US6] Crear `client/app/__tests__/components/Tabla.test.tsx` para filas, celdas, renderizadores, estado vacío y etiqueta accesible de `client/app/components/ui/Tabla.tsx`.
-- [ ] T019 [P] [US6] Crear `client/app/__tests__/components/Paginacion.test.tsx` para páginas, límites deshabilitados, cambio de página y `aria-current` de `client/app/components/ui/Paginacion.tsx`.
-- [ ] T020 [P] [US6] Crear `client/app/__tests__/components/Badge.test.tsx` para etiquetas y clases de estados de `client/app/components/ui/Badge.tsx`.
-- [ ] T021 [P] [US6] Crear `client/app/__tests__/components/Campo.test.tsx` para asociación label/input y mensajes accesibles de error de `client/app/components/ui/Campo.tsx`.
-- [ ] T022 [P] [US6] Crear `client/app/__tests__/components/Boton.test.tsx` para variantes, carga, disabled e interacción de `client/app/components/ui/Boton.tsx`.
-- [ ] T023 [P] [US6] Crear `client/app/__tests__/components/Modal.test.tsx` para estado abierto/cerrado, relaciones ARIA y cierre de `client/app/components/ui/Modal.tsx`.
-- [ ] T024 [P] [US6] Crear `client/app/__tests__/components/Alerta.test.tsx` para tipos, clases, contenido y rol de `client/app/components/ui/Alerta.tsx`.
-- [ ] T025 [P] [US6] Crear `client/app/__tests__/components/CargandoSpinner.test.tsx` para texto y estado accesible de `client/app/components/ui/CargandoSpinner.tsx`.
+- [X] T018 [P] [US6] Crear `client/app/__tests__/components/Tabla.test.tsx` para filas, celdas, renderizadores, estado vacío y etiqueta accesible de `client/app/components/ui/Tabla.tsx`. Evidencia: `client/app/__tests__/components/Tabla.test.tsx`.
+- [X] T019 [P] [US6] Crear `client/app/__tests__/components/Paginacion.test.tsx` para páginas, límites deshabilitados, cambio de página y `aria-current` de `client/app/components/ui/Paginacion.tsx`. Evidencia: `client/app/__tests__/components/Paginacion.test.tsx`.
+- [X] T020 [P] [US6] Crear `client/app/__tests__/components/Badge.test.tsx` para etiquetas y clases de estados de `client/app/components/ui/Badge.tsx`. Evidencia: `client/app/__tests__/components/Badge.test.tsx`.
+- [X] T021 [P] [US6] Crear `client/app/__tests__/components/Campo.test.tsx` para asociación label/input y mensajes accesibles de error de `client/app/components/ui/Campo.tsx`. Evidencia: `client/app/__tests__/components/Campo.test.tsx`.
+- [X] T022 [P] [US6] Crear `client/app/__tests__/components/Boton.test.tsx` para variantes, carga, disabled e interacción de `client/app/components/ui/Boton.tsx`. Evidencia: `client/app/__tests__/components/Boton.test.tsx`.
+- [X] T023 [P] [US6] Crear `client/app/__tests__/components/Modal.test.tsx` para estado abierto/cerrado, relaciones ARIA y cierre de `client/app/components/ui/Modal.tsx`. Evidencia: `client/app/__tests__/components/Modal.test.tsx`.
+- [X] T024 [P] [US6] Crear `client/app/__tests__/components/Alerta.test.tsx` para tipos, clases, contenido y rol de `client/app/components/ui/Alerta.tsx`. Evidencia: `client/app/__tests__/components/Alerta.test.tsx`.
+- [X] T025 [P] [US6] Crear `client/app/__tests__/components/CargandoSpinner.test.tsx` para texto y estado accesible de `client/app/components/ui/CargandoSpinner.tsx`. Evidencia: `client/app/__tests__/components/CargandoSpinner.test.tsx`.
 
 ---
 
 ## Fase 9: Pulido y validación cruzada
 
 - [ ] T026 Actualizar `specs/007-pruebas-frontend/quickstart.md` con los resultados de `npm test` y `npm run build` ejecutados desde `client/`; ambos deben terminar sin errores.
+  Pendiente justificado: quickstart.md aún describe Vitest y no registra resultados de npm test y npm run build en el runner actual. Cierre: actualizar la guía al stack Jest vigente, ejecutar ambos comandos y anotar fecha y resultados.
 
 ---
 

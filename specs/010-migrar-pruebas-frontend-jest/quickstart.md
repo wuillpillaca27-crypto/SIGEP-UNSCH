@@ -52,3 +52,8 @@ git diff --name-only
 ```
 
 **Esperado**: todos los cambios de implementación pertenecen a `client/`; no hay rutas bajo `server/` ni cambios en la base de datos. Los artefactos de planificación pertenecen únicamente a `specs/010-migrar-pruebas-frontend-jest/`.
+
+## Verificacion actual de Spec 034 (2026-12-03)
+
+- `npm test`: 26 suites, 107 pruebas aprobadas, con cobertura.
+- `npm run build`: no completado; Next.js no pudo descargar Inter y Source Serif desde Google Fonts por falta de red.

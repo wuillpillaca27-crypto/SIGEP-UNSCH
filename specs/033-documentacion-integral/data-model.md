@@ -1,4 +1,4 @@
-﻿# Modelo de contenido: Documentación técnica integral
+# Modelo de contenido: Documentación técnica integral
 
 Este modelo describe las unidades editoriales y su trazabilidad; no introduce tablas ni modelos de ejecución en SIGEP.
 
@@ -68,6 +68,6 @@ Este modelo describe las unidades editoriales y su trazabilidad; no introduce ta
 ## Discrepancias verificadas durante la implementación
 
 - La capacidad se cita desde `specs/031-escalabilidad-capacidad/resultados/RESULTADO-CAPACIDAD.md`; los archivos optimizados presentes son `specs/031-escalabilidad-capacidad/resultados/k6-capacidad-4replicas-OPTIMIZADO.txt` y `specs/031-escalabilidad-capacidad/resultados/resumen-capacidad-cap031-4r-despues.json`. Se excluyeron referencias antiguas del informe cuyos nombres no corresponden a archivos existentes.
-- Las rutas de diseño incluyen dos directorios distintos y versionados: `docs/03-diseno-detallado/` y `docs/03-diseño-de-software/`; se conservan ambas grafías.
+- Las rutas de diseño incluyen dos directorios distintos y versionados: `docs/03-diseno-de-software/` y `docs/03-diseno-de-software/`; se conservan ambas grafías.
 - `README.md` raíz no tenía contenido versionado en la revisión local de `main`; se creó una portada documental con enlaces a la guía integral y al índice C4.
 - `docs/04-modelo-c4/` tenía cuatro diagramas y no un README; se creó un índice con enlaces relativos.

@@ -1,4 +1,4 @@
-﻿# Modelo C4 de SIGEP-UNSCH
+# Modelo C4 de SIGEP-UNSCH
 
 Diagramas de arquitectura del sistema, organizados por nivel:
 
@@ -8,3 +8,5 @@ Diagramas de arquitectura del sistema, organizados por nivel:
 4. [Nivel 4: código](Nivel4-DiagramadeCodigo.md)
 
 Consulta también la [documentación técnica integral](../05-documentacion-integral/README.md) para conocer la arquitectura, las rutas de código y las instrucciones de operación.
+
+Consulta la [matriz de trazabilidad SDD](../05-documentacion-integral/matriz-trazabilidad-sdd.md) para relacionar los archivos principales con sus especificaciones.

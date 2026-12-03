@@ -64,7 +64,7 @@ Se escala la API de SIGEP en un solo servidor y se mide su capacidad. Las decisi
   - `almacen-efimero.js` gana `contar` y conserva `registrarIntento`.
   - La caché envuelve solo las rutas GET de catálogo y opciones.
   - Los comandos existentes conservan su comportamiento.
-- [x] **Arquitectura documentada**: antes de implementar se actualizan `docs/04-modelo-c4/Nivel2-DiagramadeContenedores.md` (Nginx, réplicas, PgBouncer, Redis y observabilidad), `docs/02-arquitectura-software/componentes-arquitectonicos.md` y `docs/03-diseno-detallado/operacion-postgresql.md` (pool e índices). Hoy no recogen Nginx ni Redis.
+- [x] **Arquitectura documentada**: antes de implementar se actualizan `docs/04-modelo-c4/Nivel2-DiagramadeContenedores.md` (Nginx, réplicas, PgBouncer, Redis y observabilidad), `docs/02-arquitectura-software/componentes-arquitectonicos.md` y `docs/03-diseno-de-software/operacion-postgresql.md` (pool e índices). Hoy no recogen Nginx ni Redis.
 - [x] **Dependencias justificadas**: solo dos imágenes Docker, por las razones de R6 y R15.
 - [x] **Verificación de las capas tocadas**: `npm test` y build en `server/`; `client/` no se toca, pero `probar-todo.ps1` ejecuta sus pruebas.
 
@@ -177,7 +177,7 @@ tests/
 └── README.md
 
 .github/workflows/pruebas-api.yml, .github/workflows/produccion.yml
-docs/02-arquitectura-software/, docs/03-diseno-detallado/, docs/04-modelo-c4/
+docs/02-arquitectura-software/, docs/03-diseno-de-software/, docs/04-modelo-c4/
 ```
 
 **Decisión de estructura**: se siguen las carpetas actuales. La lógica nueva va en dos módulos pequeños (`procesos.js` y `cache-consultas.js`) para no reescribir los existentes.

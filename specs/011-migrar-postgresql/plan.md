@@ -92,7 +92,7 @@ server/
 .github/workflows/                    # workflow CI PostgreSQL (nuevo)
 docs/01-analisis-de-sistema/
 docs/02-arquitectura-software/
-docs/03-diseno-detallado/              # nueva capa documental
+docs/03-diseno-de-software/              # nueva capa documental
 docs/04-modelo-c4/
 .specify/memory/constitution.md        # versión 1.3.0
 ```

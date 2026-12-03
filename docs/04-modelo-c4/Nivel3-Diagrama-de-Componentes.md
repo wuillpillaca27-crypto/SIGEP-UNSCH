@@ -49,6 +49,8 @@ flowchart LR
 
 ### Catálogo de trazabilidad de nodos
 
+El componente de observabilidad registra una línea JSON por petición y expone métricas HTTP y de proceso mediante `prom-client` en `GET /metrics`, conforme a `server/src/middleware/observabilidad.js`. La configuración de Prometheus y Grafana, el cliente web y Nginx son elementos de despliegue descritos en otros artefactos; no son componentes de la Spec 026.
+
 | Componente del diagrama | Requisito, historia o escenario de origen | Fuente que acredita existencia |
 |---|---|---|
 | Páginas por área | HU-001 y necesidades de consulta de `specs/001`; FR-001 de `specs/002` y FR-001 de `specs/003`. | `client/app/` y archivos de páginas. |
