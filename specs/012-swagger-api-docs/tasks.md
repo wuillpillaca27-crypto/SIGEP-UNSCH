@@ -17,6 +17,7 @@ description: "Lista de tareas para publicar Swagger UI y documentar las rutas ac
 
 ---
 
+  Evidencia: `server/package.json`, `server/package-lock.json`.
 ## Fase 2: Fundamentos
 
 **Propósito**: Cotejar la lista contractual de operaciones antes de redactar el documento OpenAPI.
@@ -27,6 +28,7 @@ description: "Lista de tareas para publicar Swagger UI y documentar las rutas ac
 
 ---
 
+  Evidencia: `specs/008-documentacion-arquitectura/spec.md`, `server/src/catalogo-grados.js`, `server/src/identidad.js`, `server/src/identidad-google.js`.
 ## Fase 3: US1 — Consultar la documentación de la API (Prioridad: P1) 🎯 MVP
 
 **Meta**: Abrir `/api-docs` y consultar una definición OpenAPI fiel a las rutas de la API actual.
@@ -34,18 +36,21 @@ description: "Lista de tareas para publicar Swagger UI y documentar las rutas ac
 **Criterio de prueba independiente**: Iniciar el servidor y abrir `GET /api-docs`; Swagger UI debe cargar el documento y mostrar todos los métodos y rutas cotejados en T002, con sus detalles respaldados por los módulos de ruta o contratos existentes. La revisión del diff debe confirmar que no cambiaron handlers ni reglas de negocio.
 
 - [X] T003 [P] [US1] Crear `server/openapi.json` como documento OpenAPI válido con metadatos, rutas completas, operaciones, parámetros, esquemas de solicitud/respuesta y respuestas únicamente cuando estén sustentados por el código actual y `docs/legacy/openspec/api-contracts.md`; incluir todo el inventario conciliado en T002.
+  Evidencia: `server/openapi.json`, `docs/legacy/openspec/api-contracts.md`.
 - [X] T004 [US1] Cargar `server/openapi.json` y montar `swagger-ui-express` en `GET /api-docs` desde `server/src/index.js`, sin modificar el registro ni el comportamiento de los endpoints funcionales.
 
 **Checkpoint**: La UI de documentación está disponible y representa el inventario actualizado sin cambios funcionales.
 
 ---
 
+  Evidencia: `server/openapi.json`, `server/src/index.js`.
 ## Fase 4: Pulido
 
 **Propósito**: Mantener el procedimiento de comprobación y los límites del cambio claros para quien implemente o revise.
 
 - [X] T005 [US1] Actualizar `specs/012-swagger-api-docs/quickstart.md` si el nombre de paquete, URL efectiva o pasos de arranque difieren de la configuración implementada; conservar la comprobación del inventario FR-016 y el límite de no alterar lógica de negocio.
 
+  Evidencia: `specs/012-swagger-api-docs/quickstart.md`.
 ## Dependencias y orden de ejecución
 
 ### Dependencias entre fases

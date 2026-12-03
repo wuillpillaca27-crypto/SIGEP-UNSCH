@@ -143,7 +143,7 @@ Cada tarea de verificación registra aquí el comando, la fecha, el resultado y 
 | Tarea | Fecha | Comando o comprobación | Resultado | Observaciones |
 |---|---|---|---|---|
 | T001 | Pendiente | `docker compose -f server/docker-compose.test.yml config`; `up -d --wait postgres`; `down --volumes --remove-orphans`; `docker volume ls --filter label=com.docker.compose.project=<proyecto>` | Pendiente | Confirmar `postgres:18.7`, `sigep_test`, puerto `55432`, `pg_isready` y ausencia de volúmenes tras la baja. |
-| T003 | Pendiente | `git check-ignore -v` sobre archivos de `server/.sigep-local/pruebas-api/RUN/`; `git check-ignore` sobre `tests/postman/entornos/*.json` (código 1 esperado) | Pendiente | Registrar la regla de `server/.gitignore` que aplica. |
+| T003 | Verificado 2026-12-03 | `git check-ignore -v server/.sigep-local/pruebas-api/RUN/cuentas-academicas.tsv server/.sigep-local/pruebas-api/RUN/newman-entorno.json` devolvió `server/.gitignore:2:/.sigep-local/`; `git check-ignore -v tests/postman/entornos/local.json tests/postman/entornos/ci.json` terminó con código 1 y sin ignorarlos. | Aprobado | Environments públicos no ignorados; no se imprimieron datos sensibles. |
 | T030 | Pendiente | `docker build server`; `id -u` en la imagen; listado sin `.sigep-local`, `.env*` ni `uploads` | Pendiente | |
 | T031 | Pendiente | `up -d --build --wait api`; orden de inicio tras `postgres` sano; `printenv SIGEP_LOGIN_LIMITE` vacío sin override | Pendiente | |
 | T037 | Pendiente | `/metrics` tras Newman; `docker compose logs api` sin datos sensibles | Pendiente | |

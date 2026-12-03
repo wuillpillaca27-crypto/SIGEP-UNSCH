@@ -98,9 +98,9 @@ Como integrante técnico o interesado institucional, quiero visualizar el contex
   - `docs/02-arquitectura-software/componentes-arquitectonicos.md`
   - `docs/02-arquitectura-software/enfoque-aquitectonico.md`
   - `docs/02-arquitectura-software/estilo-arquitectonico.md`
-  - `docs/03-diseño-de-software/diseño-interno/diseño-interno-de-modulos.md`
-  - `docs/03-diseño-de-software/diseño-interno/patrones-de-diseño.md`
-  - `docs/03-diseño-de-software/diseño-interno/principios-de-diseño.md`
+  - `docs/03-diseno-de-software/diseño-interno/diseño-interno-de-modulos.md`
+  - `docs/03-diseno-de-software/diseño-interno/patrones-de-diseño.md`
+  - `docs/03-diseno-de-software/diseño-interno/principios-de-diseño.md`
   - `docs/04-modelo-c4/Nivel1-DiagramadeContextodelSistema.md`
   - `docs/04-modelo-c4/Nivel2-DiagramadeContenedores.md`
   - `docs/04-modelo-c4/Nivel3-Diagrama-de-Componentes.md`

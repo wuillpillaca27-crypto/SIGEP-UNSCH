@@ -11,20 +11,23 @@
 **Objetivo**: incorporar el runner exigido y preparar la salida de cobertura sin alterar scripts ajenos a pruebas.
 
 - [X] T001 Agregar Ãºnicamente `jest@30.5.2` a `devDependencies` de `server/package.json` y actualizar `server/package-lock.json`; no agregar Supertest, transformadores ni otra dependencia.
+  Evidencia: `server/package.json`, `server/package-lock.json`.
 - [X] T002 Crear `server/jest.config.js` con entorno `node`, `verbose: true`, `coverageDirectory: "coverage"`, reporters `text`, `html`, `lcov`, recolecciÃ³n de `src/**/*.js` excluyendo `*.test.js` y sin `coverageThreshold`; cambiar solo `scripts.test` en `server/package.json` a `jest --coverage` y agregar `server/coverage/` a `.gitignore` raÃ­z, conservando los demÃ¡s scripts.
 
 ---
 
+  Evidencia: `server/jest.config.js`, `server/package.json`, `.gitignore`.
 ## Fase 2: Prerrequisito para las historias
 
 **Objetivo**: comprobar el runtime Jest/SQLite antes de tocar cualquiera de las pruebas existentes.
 
-- [X] T003 Ejecutar y luego retirar `server/tests/node-sqlite-jest-probe.test.js` temporal con Jest instalado en `server/`: importar `node:sqlite`, abrir `DatabaseSync(":memory:")`, crear tabla, insertar, leer el valor y cerrar. Confirmar el gate antes de migrar fixtures; si falla, usar solo Prisma/libSQL existente para preparar el archivo SQLite temporal segÃºn Plan B de `research.md`, sin nueva dependencia. Aplicar `data-model.md`: `Caso de prueba.Nombre`, `Caso de prueba.PreparaciÃ³n`, `Caso de prueba.AcciÃ³n`, `Caso de prueba.Resultado esperado`, `Caso de prueba.Limpieza`; `Base SQLite temporal.Archivo`, `Base SQLite temporal.PreparaciÃ³n inicial`, `Base SQLite temporal.Ciclo de vida`; `Servidor Express temporal.Cierre`.
+- [ ] T003 Ejecutar y luego retirar `server/tests/node-sqlite-jest-probe.test.js` temporal con Jest instalado en `server/`: importar `node:sqlite`, abrir `DatabaseSync(":memory:")`, crear tabla, insertar, leer el valor y cerrar. Confirmar el gate antes de migrar fixtures; si falla, usar solo Prisma/libSQL existente para preparar el archivo SQLite temporal segÃºn Plan B de `research.md`, sin nueva dependencia. Aplicar `data-model.md`: `Caso de prueba.Nombre`, `Caso de prueba.PreparaciÃ³n`, `Caso de prueba.AcciÃ³n`, `Caso de prueba.Resultado esperado`, `Caso de prueba.Limpieza`; `Base SQLite temporal.Archivo`, `Base SQLite temporal.PreparaciÃ³n inicial`, `Base SQLite temporal.Ciclo de vida`; `Servidor Express temporal.Cierre`.
 
 **Checkpoint**: el gate de SQLite bajo Jest pasa, o el Plan B estÃ¡ configurado y probado, antes de migrar las suites legacy.
 
 ---
 
+  Pendiente justificado: el probe temporal fue retirado y no hay salida versionada que demuestre el resultado del gate node:sqlite. Cierre: recuperar un log de la corrida original o reejecutar/documentar el probe en un entorno compatible.
 ## Fase 3: Historia 1 â€” Ejecutar las pruebas y consultar la lÃ­nea base (Prioridad: P1, MVP)
 
 **Objetivo**: migrar las dos suites actuales conservando todas las aserciones, separar los casos de solicitudes y obtener el primer reporte de cobertura.
@@ -32,13 +35,16 @@
 **Prueba independiente**: desde `server/`, ejecutar `npm test`; comprobar nombre/estado de cada caso, todas las comprobaciones S-01â€“S-57 y C-01â€“C-07, y reportes text, HTML y lcov, sin umbral.
 
 - [X] T004 [P] [US1] Migrar `server/src/solicitudes.test.js` de `node:test` a Jest y dividir su escenario largo en casos independientes con nombres descriptivos; mantener SQLite real, Prisma/libSQL, Express en puerto dinÃ¡mico, las 57 comprobaciones S-01â€“S-57 y cleanup por caso. Aplicar `data-model.md`: `Caso de prueba.Nombre`, `Caso de prueba.PreparaciÃ³n`, `Caso de prueba.AcciÃ³n`, `Caso de prueba.Resultado esperado`, `Caso de prueba.Limpieza`; `Base SQLite temporal.Archivo`, `Base SQLite temporal.Esquema`, `Base SQLite temporal.Semillas`, `Base SQLite temporal.ConexiÃ³n de aplicaciÃ³n`, `Base SQLite temporal.Ciclo de vida`; `Servidor Express temporal.AplicaciÃ³n`, `Servidor Express temporal.Puerto`, `Servidor Express temporal.Cliente HTTP`, `Servidor Express temporal.AutenticaciÃ³n`, `Servidor Express temporal.Cierre`.
+  Evidencia: `server/src/solicitudes.test.js`.
 - [X] T005 [P] [US1] Migrar `server/src/catalogo-grados.test.js` de `node:test` a Jest y conservar individualmente C-01â€“C-07, SQLite real, Prisma/libSQL, Express en puerto dinÃ¡mico y cleanup. Aplicar `data-model.md`: `Caso de prueba.Nombre`, `Caso de prueba.PreparaciÃ³n`, `Caso de prueba.AcciÃ³n`, `Caso de prueba.Resultado esperado`, `Caso de prueba.Limpieza`; `Base SQLite temporal.Archivo`, `Base SQLite temporal.Esquema`, `Base SQLite temporal.Semillas`, `Base SQLite temporal.ConexiÃ³n de aplicaciÃ³n`, `Base SQLite temporal.Ciclo de vida`; `Servidor Express temporal.AplicaciÃ³n`, `Servidor Express temporal.Puerto`, `Servidor Express temporal.Cliente HTTP`, `Servidor Express temporal.AutenticaciÃ³n`, `Servidor Express temporal.Cierre`.
+  Evidencia: `server/src/catalogo-grados.test.js`.
 - [X] T006 [US1] Ejecutar `npm test` en `server/`; confirmar que pasan las dos suites migradas, que los casos se listan individualmente, que aparecen `server/coverage/index.html` y `server/coverage/lcov.info`, que texto se imprime en consola y que no se impone threshold. Registrar porcentajes iniciales de statements, branches, functions y lines como lÃ­nea base en `specs/009-pruebas-servidor-jest/research.md`. Aplicar `data-model.md`: `Reporte de cobertura.Directorio`, `Reporte de cobertura.Salidas`, `Reporte de cobertura.Fuente`, `Reporte de cobertura.Umbral`.
 
 **Checkpoint**: P1 queda aceptada como incremento MVP cuando todas las aserciones legacy pasan y se genera cobertura sin umbral.
 
 ---
 
+  Evidencia: `server/coverage/index.html`, `server/coverage/lcov.info`, `specs/009-pruebas-servidor-jest/research.md`.
 ## Fase 4: Historia 2 â€” Verificar listados y reportes de revisiÃ³n (Prioridad: P2)
 
 **Objetivo**: cubrir bÃºsqueda/filtros, paginaciÃ³n y agrupaciones de revisiÃ³n vigentes.
@@ -49,6 +55,7 @@
 
 ---
 
+  Evidencia: `server/src/revision-grados-listado.test.js`.
 ## Fase 5: Historia 3 â€” Verificar acciones de revisiÃ³n (Prioridad: P3)
 
 **Objetivo**: cubrir validaciones, permisos, transiciones y registros de acciones de expediente.
@@ -59,6 +66,7 @@
 
 ---
 
+  Evidencia: `server/src/revision-grados-acciones.test.js`.
 ## Fase 6: Historia 4 â€” Verificar administraciÃ³n (Prioridad: P4)
 
 **Objetivo**: comprobar configuraciÃ³n, programas, estudiantes, usuarios, requisitos y auditorÃ­a con sus validaciones, permisos y errores actuales.
@@ -69,6 +77,7 @@
 
 ---
 
+  Evidencia: `server/src/administracion.test.js`.
 ## Fase 7: Historia 5 â€” Verificar identidad y sesiÃ³n (Prioridad: P5)
 
 **Objetivo**: cubrir login/logout, perfil, cookie de sesiÃ³n, errores de autenticaciÃ³n y estado Google sin configuraciÃ³n.
@@ -79,12 +88,14 @@
 
 ---
 
+  Evidencia: `server/src/identidad.test.js`.
 ## Fase 8: Pulido y verificaciÃ³n transversal
 
 **Objetivo**: validar la lÃ­nea base completa y confirmar que el diff respeta los lÃ­mites.
 
 - [X] T011 Ejecutar `npm test` desde `server/`, revisar casos y reportes, actualizar los hallazgos observados en `specs/009-pruebas-servidor-jest/spec.md` y porcentajes de cobertura en `research.md`, y revisar `git diff --name-only -- server client .gitignore`: dentro de `server/` solo pueden cambiar `package.json`, `package-lock.json`, `jest.config.js` y archivos `*.test.js`; `.gitignore` solo aÃ±ade `server/coverage/`; confirmar cero cambios en cÃ³digo productivo de `server/src/` y cero cambios en `client/`.
 
+  Evidencia: `specs/009-pruebas-servidor-jest/spec.md`, `package-lock.json`, `.gitignore`.
 ## Dependencias y orden de ejecuciÃ³n
 
 ### Dependencias entre fases

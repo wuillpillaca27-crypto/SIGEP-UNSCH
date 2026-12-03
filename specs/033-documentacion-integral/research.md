@@ -1,4 +1,4 @@
-﻿# Investigación: Documentación técnica integral
+# Investigación: Documentación técnica integral
 
 ## Decisiones y hallazgos
 
@@ -50,7 +50,7 @@
 - **Cliente**: `client/package.json`, `client/next.config.ts` y `client/app/lib/api.ts`.
 - **Despliegue y observabilidad**: `deploy/docker-compose.prod.yml`, `deploy/nginx/nginx.conf`, `deploy/pgbouncer/`, `deploy/observabilidad/` y workflows de `.github/workflows/`.
 - **Contratos históricos**: `docs/legacy/openspec/api-contracts.md` y `docs/legacy/openspec/data-models.md`.
-- **Riesgo de rutas**: `main` contiene tanto `docs/03-diseno-detallado/` como `docs/03-diseño-de-software/`; al documentar rutas se debe mantener exactamente la grafía de la fuente.
+- **Riesgo de rutas**: `main` contiene tanto `docs/03-diseno-de-software/` como `docs/03-diseno-de-software/`; al documentar rutas se debe mantener exactamente la grafía de la fuente.
 
 ## Riesgos residuales
 

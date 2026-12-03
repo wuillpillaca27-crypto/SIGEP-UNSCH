@@ -1,4 +1,4 @@
-﻿# Documentación técnica completa – SIGEP-UNSCH
+# Documentación técnica completa – SIGEP-UNSCH
 
 **Versión**: 1.0 · **Fecha**: 2 de diciembre de 2026 · **Spec**: [033-documentacion-integral](../../specs/033-documentacion-integral/spec.md)
 
@@ -21,6 +21,8 @@
 15. [Operación y comandos](#15-operación-y-comandos)
 16. [Problemas y soluciones](#16-problemas-y-soluciones)
 17. [Próximos pasos](#17-próximos-pasos)
+
+[Matriz de trazabilidad SDD](matriz-trazabilidad-sdd.md): inventario archivo por archivo y relación con las specs. La carpeta canónica de diseño es `docs/03-diseno-de-software/`.
 
 ## 1. Introducción
 
@@ -67,7 +69,7 @@ En Codex, los comandos se invocan como `$speckit-specify`, `$speckit-plan`, `$sp
 | Base de datos | Todo cambio de esquema = migración versionada; prohibido `db push`, reset o borrado |
 | Verificación | Build y pruebas de la capa tocada sin errores antes de cerrar |
 | Pruebas | Jest en `client/` y `server/`, con reporte de cobertura |
-| Arquitectura documentada | Actualizar los documentos aplicables en `docs/01-analisis-de-sistema/`, `docs/02-arquitectura-software/`, `docs/03-diseno-detallado/`, `docs/03-diseño-de-software/` y `docs/04-modelo-c4/` antes de un cambio arquitectónico |
+| Arquitectura documentada | Actualizar los documentos aplicables en `docs/01-analisis-de-sistema/`, `docs/02-arquitectura-software/`, `docs/03-diseno-de-software/`, `docs/03-diseno-de-software/` y `docs/04-modelo-c4/` antes de un cambio arquitectónico |
 | Infraestructura | Solo herramientas gratuitas o libres; todo ejecutable con Docker en local; verificación en GitHub Actions; métricas y logs de la API |
 | Idioma | Specs y documentación en español |
 
@@ -201,7 +203,7 @@ SIGEP-UNSCH/
 ├─ specs/001…032/          especificaciones SDD versionadas en main
 ├─ docs/01-analisis-de-sistema/
 ├─ docs/02-arquitectura-software/
-├─ docs/03-diseno-detallado/ y docs/03-diseño-de-software/
+├─ docs/03-diseno-de-software/ y docs/03-diseno-de-software/
 ├─ docs/04-modelo-c4/         README.md y cuatro diagramas
 ├─ docs/05-documentacion-integral/README.md  esta guía
 ├─ probar-todo.ps1         ejecuta las 5 suites locales y muestra un resumen
@@ -209,7 +211,7 @@ SIGEP-UNSCH/
 └─ .gitignore              exclusiones locales, datos generados y secretos
 ```
 
-Los documentos de arquitectura incluyen análisis del sistema en `docs/01-analisis-de-sistema/`, arquitectura en `docs/02-arquitectura-software/`, materiales de diseño en `docs/03-diseno-detallado/` y `docs/03-diseño-de-software/`, y los cuatro niveles C4 en `docs/04-modelo-c4/`. Se debe conservar exactamente la grafía de cada ruta.
+Los documentos de arquitectura incluyen análisis del sistema en `docs/01-analisis-de-sistema/`, arquitectura en `docs/02-arquitectura-software/`, materiales de diseño en `docs/03-diseno-de-software/` y `docs/03-diseno-de-software/`, y los cuatro niveles C4 en `docs/04-modelo-c4/`. Se debe conservar exactamente la grafía de cada ruta.
 
 ## 6. Backend y API
 
