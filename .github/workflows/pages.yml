@@ -1,0 +1,58 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'specs/031-*/resultados/**'
+      - 'server/openapi.json'
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      PAGES_OUTPUT_DIR: ${{ runner.temp }}/sigep-pages
+    steps:
+      - name: Obtener el repositorio
+        uses: actions/checkout@v7
+      - name: Preparar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/pages/package-lock.json
+      - name: Instalar dependencias aisladas
+        run: npm ci --prefix tools/pages
+      - name: Generar el sitio estático
+        run: npm run build --prefix tools/pages
+      - name: Validar portal, navegación y privacidad
+        run: npm test --prefix tools/pages
+      - name: Cargar artefacto de Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ env.PAGES_OUTPUT_DIR }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

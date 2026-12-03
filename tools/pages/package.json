@@ -1,0 +1,19 @@
+{
+  "name": "sigep-pages-docs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/generar-sitio.mjs",
+    "test": "node --test ../../tests/pages/*.test.mjs && node scripts/verificar-sitio.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "15.0.3",
+    "markdown-it-anchor": "10.1.0",
+    "mermaid": "12.4.1",
+    "swagger-ui-dist": "5.36.0"
+  }
+}
