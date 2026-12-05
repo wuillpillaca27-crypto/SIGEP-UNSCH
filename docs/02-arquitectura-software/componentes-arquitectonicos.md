@@ -46,3 +46,6 @@ Una futura descomposiciÃ³n por capas podrÃ­a aÃ±adirse si el equipo la aprueba; 
 - Datos: `server/prisma/schema.prisma`.
 - Cliente: estructura de `client/app/` y `client/package.json`.
 - Referencias heredadas: `docs/legacy/openspec/api-contracts.md` y `data-models.md`.
+
+## Spec 036 — Componentes
+El componente de pagos se integra en la API existente y reutiliza autenticación, PostgreSQL, auditoría, notificaciones y el volumen privado de documentos. El cliente mantiene Next.js y añade vistas del estudiante, Tesorería y configuración de administración. No incorpora contenedores ni proveedores externos.

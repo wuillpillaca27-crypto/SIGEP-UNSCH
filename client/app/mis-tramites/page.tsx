@@ -11,6 +11,7 @@ const opciones = [
   ["programas", "Mis programas académicos", "Consulta tus matrículas y los trámites habilitados por programa."],
   ["nueva-solicitud", "Nueva solicitud", "Elige un grado, título o certificación."],
   ["solicitudes", "Mis solicitudes", "Revisa tus solicitudes y retoma un borrador."],
+  ["pagos", "Medios de pago", "Registra y consulta los pagos de tus trámites pendientes."],
   ["expedientes", "Estado de expediente", "Consulta el estado y los documentos de los trámites presentados."],
   ["observaciones", "Observaciones pendientes", "Identifica los requisitos que debes corregir."],
   ["subsanacion", "Subsanar documentos", "Adjunta los archivos corregidos y envíalos a revisión."],

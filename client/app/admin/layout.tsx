@@ -18,7 +18,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     solicitudes.perfil().then((respuesta) => {
       if (!vigente) return;
       const cuenta = respuesta.datos;
-      if (cuenta && ["administrador", "operador"].includes(cuenta.rol)) setPerfil(cuenta);
+      if (cuenta && (["administrador", "operador"].includes(cuenta.rol) || (cuenta.rol === "tesoreria" && pathname.startsWith("/admin/tesoreria")))) setPerfil(cuenta);
       else if (cuenta) router.replace("/mis-tramites");
       else if (respuesta.estadoHttp === 401) router.replace(`/login?continuar=${encodeURIComponent(pathname)}`);
       else setError(respuesta.error ?? "No se pudo validar la sesión.");
@@ -46,7 +46,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </form>
           <div className="topbar-user">
             <span>{perfil.nombres} {perfil.apellidos}</span>
-            <span className="topbar-role">{perfil.rol === "administrador" ? "Administrador" : "Operador"}</span>
+            <span className="topbar-role">{perfil.rol === "administrador" ? "Administrador" : perfil.rol === "tesoreria" ? "Tesorería" : "Operador"}</span>
             <button type="button" className="topbar-logout" disabled={cerrando} onClick={async () => {
               setCerrando(true);
               const respuesta = await solicitudes.cerrarSesion();

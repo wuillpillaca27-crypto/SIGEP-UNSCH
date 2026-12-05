@@ -30,3 +30,6 @@ Una matriz formal actorâ€“caso de uso y una polÃ­tica de permisos centralizada p
 - Roles y relaciones: `server/prisma/schema.prisma` (`Usuario`, `Rol`, `Estudiante`).
 - Operaciones y controles: `server/src/identidad.js`, `server/src/identidad-google.js`, `server/src/solicitudes.js`, `server/src/revision-grados.js`, `server/src/administracion.js`, `server/src/verificacion-documentos.js`.
 - Antecedente: `docs/legacy/openspec/requirements.md` describe autenticaciÃ³n, solicitudes y JWT como RF-01 a RF-03; es referencia histÃ³rica, no inventario completo del sistema actual.
+
+## Spec 036 — Medios de pago
+El sistema incorpora el rol Tesorería con acceso acotado a la validación financiera. El estudiante registra el pago antes de presentar el expediente; la presentación queda bloqueada hasta la aprobación. Los comprobantes se almacenan en el volumen privado de documentos, con descarga por titular y Tesorería no titular. Las notificaciones e historial quedan vinculados al expediente.

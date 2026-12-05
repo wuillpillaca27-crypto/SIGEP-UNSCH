@@ -74,6 +74,7 @@ function ConfiguracionAcademica() {
   return <main className={styles.pagina}>
     <h1 className="serif">Configuración académica y trámites</h1>
     <div className={styles.controles}>
+      <Link href="/admin/configuracion/medios-pago">Configurar medios de pago institucionales</Link>
       <Link href="/admin/programas">Registrar programa</Link>
       <Link href="/admin/validacion-requisitos/plantillas">Crear requisito o versión</Link>
     </div>

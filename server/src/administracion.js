@@ -196,7 +196,7 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
     const codigoUniv = texto(req.body?.codigoUniv, 40);
     const programaId = Number(req.body?.programaId);
     if (!nombres || !apellidos || !/^\d{8}$/.test(dni) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-        !["estudiante", "operador", "administrador"].includes(rol) || typeof password !== "string" ||
+        !["estudiante", "operador", "administrador", "tesoreria"].includes(rol) || typeof password !== "string" ||
         password.length < 10 || Buffer.byteLength(password) > 72) {
       return res.status(400).json({ error: "Completa los datos y utiliza una contraseña de al menos 10 caracteres y hasta 72 bytes." });
     }

@@ -40,6 +40,8 @@ const CASOS = [
     cuerpo: { dni: "{{maestriaDni}}", password: "{{maestriaPassword}}" }, pruebas: guardarCookie },
   { nombre: "Perfil con sesión", metodo: "GET", ruta: "/api/auth/perfil", estado: 200, sesion: true,
     pruebas: ["pm.test('perfil sin contraseña', () => pm.expect(pm.response.json()).to.not.have.property('password'));"] },
+  { nombre: "Modalidades de pago institucionales", metodo: "GET", ruta: "/api/pagos/medios", estado: 200, sesion: true,
+    pruebas: ["pm.test('los medios se enumeran', () => pm.expect(pm.response.json()).to.be.an('array'));"] },
   { nombre: "Opciones de trámites de grado", metodo: "GET", ruta: "/api/solicitudes/opciones", estado: 200, sesion: true },
   { nombre: "Crear solicitud de grado de maestro", metodo: "POST", ruta: "/api/solicitudes", estado: 200, sesion: true,
     cuerpo: { tipoTramite: "grado_maestro" },

@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────
 
 // ── Auth ──────────────────────────────────────────────────────
-export type Rol = "administrador" | "operador" | "docente" | "estudiante";
+export type Rol = "administrador" | "operador" | "docente" | "estudiante" | "tesoreria";
 
 export interface Usuario {
   id: number;

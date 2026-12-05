@@ -331,6 +331,42 @@
       ]
     },
     {
+      "name": "Modalidades de pago institucionales",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/pagos/medios",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "pagos",
+            "medios"
+          ]
+        },
+        "description": "OpenAPI: GET /api/pagos/medios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/pagos/medios responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('los medios se enumeran', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Opciones de trámites de grado",
       "request": {
         "method": "GET",

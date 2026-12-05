@@ -246,6 +246,11 @@ function registrarSolicitudes(app, prisma, autenticar, directorio, { cache } = {
       if (!await puedeEditarBorrador(db, req.usuario.id, solicitud)) {
         return { status: 409, error: "El trámite ya no está habilitado para tu matrícula" };
       }
+      const configuracionPago = await db.configuracionTramite.findUnique({ where: { programaId: solicitud.programa.id }, select: { monto: true } });
+      if (configuracionPago?.monto) {
+        const pagoAprobado = await db.pago.findFirst({ where: { solicitudId: solicitud.id, estado: "aprobado" }, select: { id: true } });
+        if (!pagoAprobado) return { status: 409, codigo: "PAGO_NO_APROBADO", error: "Tesorería debe aprobar el pago antes de presentar la solicitud" };
+      }
       const documentos = new Set(solicitud.documentos.map((item) => item.tipoDoc));
       const pendiente = solicitud.validaciones.some(({ estado, plantilla }) =>
         plantilla.obligatorio && estado !== "no_aplica" && (
@@ -264,7 +269,7 @@ function registrarSolicitudes(app, prisma, autenticar, directorio, { cache } = {
       }
       return { solicitud: await encontrar(db, req) };
     });
-    return resultado.error ? res.status(resultado.status).json({ error: resultado.error }) : res.json(resultado.solicitud);
+    return resultado.error ? res.status(resultado.status).json({ ...(resultado.codigo ? { codigo: resultado.codigo } : {}), error: resultado.error }) : res.json(resultado.solicitud);
   });
 
   router.put("/:id/documentos/:plantilla", express.raw({ type: "application/pdf", limit: "10mb" }), async (req, res) => {

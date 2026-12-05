@@ -16,28 +16,30 @@ datasource db {
 // ══════════════════════════════════════════════════════════════
 
 model Usuario {
-  puedeAprobar Boolean @default(false)
-  id          Int       @id @default(autoincrement())
-  nombres     String
-  apellidos   String
-  dni         String    @unique
-  email       String    @unique
-  password    String
-  rol         Rol       @default(estudiante)
-  activo      Boolean   @default(true)
-  creadoEn    DateTime  @default(now())
+  puedeAprobar  Boolean  @default(false)
+  id            Int      @id @default(autoincrement())
+  nombres       String
+  apellidos     String
+  dni           String   @unique
+  email         String   @unique
+  password      String
+  rol           Rol      @default(estudiante)
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
 
   // Relaciones
-  estudiantes   Estudiante[]
-  solicitudes   Solicitud[]   @relation("SolicitudEstudiante")
-  revisiones    Revision[]    @relation("RevisionRevisor")
-  auditorias    Auditoria[]
-  validaciones  ValidacionRequisito[] @relation("ValidacionResponsable")
-  cambiosAcademicos CambioAcademico[]
+  estudiantes              Estudiante[]
+  solicitudes              Solicitud[]              @relation("SolicitudEstudiante")
+  revisiones               Revision[]               @relation("RevisionRevisor")
+  auditorias               Auditoria[]
+  validaciones             ValidacionRequisito[]    @relation("ValidacionResponsable")
+  cambiosAcademicos        CambioAcademico[]
   orientacionesRespondidas ConsultaOrientacion[]
-  documentosSubidos DocumentoSolicitud[] @relation("DocumentoSubidoPor")
-  notificaciones Notificacion[]
+  documentosSubidos        DocumentoSolicitud[]     @relation("DocumentoSubidoPor")
+  notificaciones           Notificacion[]
+  pagosValidados           HistorialPago[]
+  configuracionesMedioPago ConfiguracionMedioPago[]
 
   @@map("usuarios")
 }
@@ -47,6 +49,7 @@ enum Rol {
   operador
   docente
   estudiante
+  tesoreria
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -54,44 +57,45 @@ enum Rol {
 // ══════════════════════════════════════════════════════════════
 
 model Programa {
-  id        Int          @id @default(autoincrement())
-  nombre    String
-  tipo      TipoPrograma
-  facultad  String
-  activo    Boolean      @default(true)
-  creadoEn  DateTime     @default(now())
+  id       Int          @id @default(autoincrement())
+  nombre   String
+  tipo     TipoPrograma
+  facultad String
+  activo   Boolean      @default(true)
+  creadoEn DateTime     @default(now())
 
-  estudiantes Estudiante[]
-  solicitudes Solicitud[]
-  plantillasRequisito PlantillaRequisito[]
+  estudiantes          Estudiante[]
+  solicitudes          Solicitud[]
+  plantillasRequisito  PlantillaRequisito[]
   configuracionTramite ConfiguracionTramite?
-  cambiosAcademicos CambioAcademico[]
+  cambiosAcademicos    CambioAcademico[]
 
   @@map("programas")
 }
 
 model ConfiguracionTramite {
-  programaId Int @id
-  tipoTramite TipoTramite
-  habilitado Boolean @default(false)
-  fuente String?
-  costos String?
-  plazos String?
+  programaId    Int         @id
+  tipoTramite   TipoTramite
+  habilitado    Boolean     @default(false)
+  fuente        String?
+  costos        String?
+  plazos        String?
   procedimiento String?
-  programa Programa @relation(fields: [programaId], references: [id])
+  monto         Decimal?    @db.Decimal(12, 2)
+  programa      Programa    @relation(fields: [programaId], references: [id])
 
   @@map("configuraciones_tramite")
 }
 
 model CambioAcademico {
-  id Int @id @default(autoincrement())
+  id         Int      @id @default(autoincrement())
   programaId Int
-  usuarioId Int
-  accion String
-  detalles Json
-  creadoEn DateTime @default(now())
-  programa Programa @relation(fields: [programaId], references: [id])
-  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  usuarioId  Int
+  accion     String
+  detalles   Json
+  creadoEn   DateTime @default(now())
+  programa   Programa @relation(fields: [programaId], references: [id])
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id])
 
   @@index([programaId, id])
   @@map("cambios_academicos")
@@ -110,22 +114,22 @@ enum TipoPrograma {
 // ══════════════════════════════════════════════════════════════
 
 model Estudiante {
-  id           Int       @id @default(autoincrement())
-  usuarioId    Int
-  codigoUniv   String    @unique
-  programaId   Int
-  telefono     String?
-  estadoAcad   EstadoAcademico @default(activo)
-  fechaInicio  DateTime @default(now())
-  fechaFin     DateTime?
-  habilitadoTramites Boolean @default(true)
-  creditosAprobados Int  @default(0)
-  promedioGeneral   Float @default(0)
-  creadoEn     DateTime  @default(now())
-  actualizadoEn DateTime @updatedAt
+  id                 Int             @id @default(autoincrement())
+  usuarioId          Int
+  codigoUniv         String          @unique
+  programaId         Int
+  telefono           String?
+  estadoAcad         EstadoAcademico @default(activo)
+  fechaInicio        DateTime        @default(now())
+  fechaFin           DateTime?
+  habilitadoTramites Boolean         @default(true)
+  creditosAprobados  Int             @default(0)
+  promedioGeneral    Float           @default(0)
+  creadoEn           DateTime        @default(now())
+  actualizadoEn      DateTime        @updatedAt
 
-  usuario    Usuario   @relation(fields: [usuarioId], references: [id])
-  programa   Programa  @relation(fields: [programaId], references: [id])
+  usuario     Usuario     @relation(fields: [usuarioId], references: [id])
+  programa    Programa    @relation(fields: [programaId], references: [id])
   solicitudes Solicitud[]
 
   @@unique([usuarioId, programaId])
@@ -145,20 +149,20 @@ enum EstadoAcademico {
 // ══════════════════════════════════════════════════════════════
 
 model PlantillaRequisito {
-  id           Int          @id @default(autoincrement())
-  programaId   Int
-  tipoTramite  TipoTramite
-  codigo       String       @unique
-  nombre       String
-  descripcion  String
-  tipo         TipoRequisito
-  obligatorio  Boolean      @default(true)
-  orden        Int          @default(0)
-  activo       Boolean      @default(true)
-  versionNorm  String       @default("1.0")
-  creadoEn     DateTime     @default(now())
+  id          Int           @id @default(autoincrement())
+  programaId  Int
+  tipoTramite TipoTramite
+  codigo      String        @unique
+  nombre      String
+  descripcion String
+  tipo        TipoRequisito
+  obligatorio Boolean       @default(true)
+  orden       Int           @default(0)
+  activo      Boolean       @default(true)
+  versionNorm String        @default("1.0")
+  creadoEn    DateTime      @default(now())
 
-  programa   Programa   @relation(fields: [programaId], references: [id])
+  programa     Programa              @relation(fields: [programaId], references: [id])
   validaciones ValidacionRequisito[]
 
   @@map("plantillas_requisito")
@@ -185,33 +189,107 @@ enum TipoRequisito {
 // ══════════════════════════════════════════════════════════════
 
 model Solicitud {
-  id             Int           @id @default(autoincrement())
-  codigo         String        @unique
-  estudianteId   Int
-  usuarioId      Int
-  programaId     Int
-  tipoTramite    TipoTramite
-  estado         EstadoSolicitud @default(borrador)
-  observaciones  String?
-  creadoEn       DateTime      @default(now())
-  actualizadoEn  DateTime      @updatedAt
-  presentadoEn   DateTime?
-  aprobadoEn     DateTime?
+  id            Int             @id @default(autoincrement())
+  codigo        String          @unique
+  estudianteId  Int
+  usuarioId     Int
+  programaId    Int
+  tipoTramite   TipoTramite
+  estado        EstadoSolicitud @default(borrador)
+  observaciones String?
+  creadoEn      DateTime        @default(now())
+  actualizadoEn DateTime        @updatedAt
+  presentadoEn  DateTime?
+  aprobadoEn    DateTime?
 
-  estudiante  Estudiante  @relation(fields: [estudianteId], references: [id])
-  usuario     Usuario     @relation("SolicitudEstudiante", fields: [usuarioId], references: [id])
-  programa    Programa    @relation(fields: [programaId], references: [id])
+  estudiante Estudiante @relation(fields: [estudianteId], references: [id])
+  usuario    Usuario    @relation("SolicitudEstudiante", fields: [usuarioId], references: [id])
+  programa   Programa   @relation(fields: [programaId], references: [id])
 
-  documentos    DocumentoSolicitud[]
-  revisiones    Revision[]
-  validaciones  ValidacionRequisito[]
-  historial     HistorialEstado[]
-  auditorias    Auditoria[]
+  documentos     DocumentoSolicitud[]
+  revisiones     Revision[]
+  validaciones   ValidacionRequisito[]
+  historial      HistorialEstado[]
+  auditorias     Auditoria[]
   notificaciones Notificacion[]
+  pagos          Pago[]
 
   // Spec 031: listado de solicitudes por persona, ordenado por fecha de actualización.
   @@index([usuarioId, actualizadoEn])
   @@map("solicitudes")
+}
+
+enum ModalidadPago {
+  yape
+  plin
+  transferencia_bancaria
+  caja_unsch
+}
+
+enum EstadoPago {
+  pendiente_pago
+  pendiente_validacion
+  en_revision
+  aprobado
+  observado
+  rechazado
+  anulado
+  reembolsado
+}
+
+model Pago {
+  id                  Int             @id @default(autoincrement())
+  solicitudId         Int
+  monto               Decimal         @db.Decimal(12, 2)
+  modalidad           ModalidadPago?
+  numeroOperacion     String?
+  estado              EstadoPago      @default(pendiente_pago)
+  comprobanteRuta     String?
+  comprobanteNombre   String?
+  comprobanteMimeType String?
+  comprobanteBytes    Int?
+  creadoEn            DateTime        @default(now())
+  actualizadoEn       DateTime        @updatedAt
+  solicitud           Solicitud       @relation(fields: [solicitudId], references: [id])
+  historial           HistorialPago[]
+
+  @@unique([modalidad, numeroOperacion])
+  @@index([solicitudId, creadoEn])
+  @@map("pagos")
+}
+
+model HistorialPago {
+  id            Int         @id @default(autoincrement())
+  pagoId        Int
+  responsableId Int
+  estadoAntes   EstadoPago?
+  estadoDespues EstadoPago
+  motivo        String?
+  creadoEn      DateTime    @default(now())
+  pago          Pago        @relation(fields: [pagoId], references: [id])
+  responsable   Usuario     @relation(fields: [responsableId], references: [id])
+
+  @@index([pagoId, creadoEn])
+  @@map("historial_pagos")
+}
+
+model ConfiguracionMedioPago {
+  id               Int           @id @default(autoincrement())
+  modalidad        ModalidadPago @unique
+  habilitado       Boolean       @default(false)
+  titular          String?
+  telefono         String?
+  alias            String?
+  banco            String?
+  numeroCuenta     String?
+  cci              String?
+  qrRuta           String?
+  instrucciones    String?
+  actualizadoPorId Int
+  actualizadoEn    DateTime      @updatedAt
+  actualizadoPor   Usuario       @relation(fields: [actualizadoPorId], references: [id])
+
+  @@map("configuraciones_medios_pago")
 }
 
 enum EstadoSolicitud {
@@ -234,20 +312,20 @@ enum EstadoSolicitud {
 // ══════════════════════════════════════════════════════════════
 
 model ValidacionRequisito {
-  id               Int        @id @default(autoincrement())
-  solicitudId      Int
-  plantillaId      Int
-  estado           EstadoValidacion @default(pendiente)
-  evidencia        String?
-  observacion      String?
-  validadoPor      Int?
-  validadoEn       DateTime?
-  creadoEn         DateTime   @default(now())
-  actualizadoEn    DateTime   @updatedAt
+  id            Int              @id @default(autoincrement())
+  solicitudId   Int
+  plantillaId   Int
+  estado        EstadoValidacion @default(pendiente)
+  evidencia     String?
+  observacion   String?
+  validadoPor   Int?
+  validadoEn    DateTime?
+  creadoEn      DateTime         @default(now())
+  actualizadoEn DateTime         @updatedAt
 
-  solicitud  Solicitud          @relation(fields: [solicitudId], references: [id])
-  plantilla  PlantillaRequisito @relation(fields: [plantillaId], references: [id])
-  responsable Usuario?          @relation("ValidacionResponsable", fields: [validadoPor], references: [id])
+  solicitud   Solicitud          @relation(fields: [solicitudId], references: [id])
+  plantilla   PlantillaRequisito @relation(fields: [plantillaId], references: [id])
+  responsable Usuario?           @relation("ValidacionResponsable", fields: [validadoPor], references: [id])
 
   @@index([solicitudId])
   @@map("validaciones_requisito")
@@ -266,40 +344,40 @@ enum EstadoValidacion {
 // ══════════════════════════════════════════════════════════════
 
 model DocumentoSolicitud {
-  retiradoEn DateTime?
-  id           Int      @id @default(autoincrement())
-  solicitudId  Int
-  nombre       String
-  tipoDoc      String
-  nombreArchivo String
-  rutaArchivo  String   // Ruta interna, NUNCA pública
-  mimeType     String
-  tamanoBytes  Int
-  subidoPor    Int
-  creadoEn     DateTime @default(now())
+  retiradoEn     DateTime?
+  id             Int       @id @default(autoincrement())
+  solicitudId    Int
+  nombre         String
+  tipoDoc        String
+  nombreArchivo  String
+  rutaArchivo    String // Ruta interna, NUNCA pública
+  mimeType       String
+  tamanoBytes    Int
+  subidoPor      Int
+  creadoEn       DateTime  @default(now())
   reemplazadoPor Int?
 
-  solicitud  Solicitud @relation(fields: [solicitudId], references: [id])
-  subidoByUser Usuario @relation("DocumentoSubidoPor", fields: [subidoPor], references: [id])
+  solicitud    Solicitud @relation(fields: [solicitudId], references: [id])
+  subidoByUser Usuario   @relation("DocumentoSubidoPor", fields: [subidoPor], references: [id])
 
   @@index([solicitudId])
   @@map("documentos_solicitud")
 }
 
 model ConsultaOrientacion {
-  id Int @id @default(autoincrement())
-  codigo String @unique
-  nombres String
-  correo String
-  tipoTramite TipoTramite?
-  programa String
-  asunto String
-  descripcion String
-  creadoEn DateTime @default(now())
-  respuesta String?
-  respondidaEn DateTime?
+  id              Int          @id @default(autoincrement())
+  codigo          String       @unique
+  nombres         String
+  correo          String
+  tipoTramite     TipoTramite?
+  programa        String
+  asunto          String
+  descripcion     String
+  creadoEn        DateTime     @default(now())
+  respuesta       String?
+  respondidaEn    DateTime?
   respondidaPorId Int?
-  respondidaPor Usuario? @relation(fields: [respondidaPorId], references: [id])
+  respondidaPor   Usuario?     @relation(fields: [respondidaPorId], references: [id])
 
   @@index([creadoEn, id])
   @@map("consultas_orientacion")
@@ -327,14 +405,14 @@ model Notificacion {
 // ══════════════════════════════════════════════════════════════
 
 model Revision {
-  id           Int      @id @default(autoincrement())
-  solicitudId  Int
-  revisorId    Int
-  accion       AccionRevision
-  comentario   String?
-  estadoAntes  EstadoSolicitud
+  id            Int             @id @default(autoincrement())
+  solicitudId   Int
+  revisorId     Int
+  accion        AccionRevision
+  comentario    String?
+  estadoAntes   EstadoSolicitud
   estadoDespues EstadoSolicitud
-  creadoEn     DateTime @default(now())
+  creadoEn      DateTime        @default(now())
 
   solicitud Solicitud @relation(fields: [solicitudId], references: [id])
   revisor   Usuario   @relation("RevisionRevisor", fields: [revisorId], references: [id])
@@ -360,12 +438,12 @@ enum AccionRevision {
 // ══════════════════════════════════════════════════════════════
 
 model HistorialEstado {
-  id           Int             @id @default(autoincrement())
-  solicitudId  Int
-  estadoAntes  EstadoSolicitud?
+  id            Int              @id @default(autoincrement())
+  solicitudId   Int
+  estadoAntes   EstadoSolicitud?
   estadoDespues EstadoSolicitud
-  motivo       String?
-  creadoEn     DateTime        @default(now())
+  motivo        String?
+  creadoEn      DateTime         @default(now())
 
   solicitud Solicitud @relation(fields: [solicitudId], references: [id])
 
@@ -378,16 +456,16 @@ model HistorialEstado {
 // ══════════════════════════════════════════════════════════════
 
 model Auditoria {
-  id          Int      @id @default(autoincrement())
-  usuarioId   Int
-  accion      String
-  entidad     String
-  entidadId   Int
-  detalles    String?
-  ip          String?
-  creadoEn    DateTime @default(now())
+  id        Int      @id @default(autoincrement())
+  usuarioId Int
+  accion    String
+  entidad   String
+  entidadId Int
+  detalles  String?
+  ip        String?
+  creadoEn  DateTime @default(now())
 
-  usuario Usuario    @relation(fields: [usuarioId], references: [id])
+  usuario   Usuario    @relation(fields: [usuarioId], references: [id])
   solicitud Solicitud? @relation(fields: [entidadId], references: [id])
 
   @@map("auditoria")

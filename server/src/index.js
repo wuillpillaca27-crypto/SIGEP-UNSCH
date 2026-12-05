@@ -26,6 +26,7 @@ const { registrarRevision } = require("./revision-grados");
 const { registrarVerificacion } = require("./verificacion-documentos");
 const { registrarAdministracion } = require("./administracion");
 const { registrarOrientacion } = require("./orientacion");
+const { registrarPagos } = require("./pagos");
 const { registrarObservabilidad } = require("./middleware/observabilidad");
 const { crearAlmacen } = require("./almacen-efimero");
 const { crearCacheConsultas, resolverTtlSesion } = require("./cache-consultas");
@@ -80,6 +81,7 @@ if (secreto && Buffer.byteLength(secreto) < 32) throw new Error("SIGEP_JWT_SECRE
 const autenticar = registrarIdentidad(app, prisma, secreto, almacen, { cacheSesiones });
 const directorio = resolve(process.env.SIGEP_UPLOAD_DIR ?? "uploads/documentos");
 registrarSolicitudes(app, prisma, autenticar, directorio, { cache });
+registrarPagos(app, prisma, autenticar, directorio);
 registrarRevision(app, prisma, autenticar, directorio);
 registrarAdministracion(app, prisma, autenticar, cache);
 registrarOrientacion(app, prisma, autenticar, almacen);

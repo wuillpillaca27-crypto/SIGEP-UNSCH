@@ -38,13 +38,16 @@ const menu = [
       { href: "/admin/auditoria", label: "Auditoría del sistema" },
       { href: "/admin/usuarios", label: "Usuarios y permisos" },
       { href: "/admin/configuracion", label: "Configuración" },
+      { href: "/admin/configuracion/medios-pago", label: "Medios de pago" },
     ],
   },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const administrador = useContext(PerfilAdministrativo)?.rol === "administrador";
+  const rol = useContext(PerfilAdministrativo)?.rol;
+  const administrador = rol === "administrador";
+  if (rol === "tesoreria") return <aside className="side"><div className="side-head"><Image src="/escudo-unsch.png" alt="Escudo UNSCH" width={40} height={52} /><div><div className="side-title serif">SIGEP</div><div className="side-sub">Tesorería</div></div></div><Link href="/admin/tesoreria" className={`side-link${pathname.startsWith("/admin/tesoreria") ? " on" : ""}`}>Tesorería</Link></aside>;
 
   return (
     <aside className="side">
