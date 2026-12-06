@@ -9,13 +9,16 @@ it("calcula indicadores desde solicitudes propias y permite marcar notificacione
   const solicitud = {
     id: 9, codigo: "SIGEP-TEST-9", estado: "observado", tipoTramite: "grado_doctor", presentadoEn: "2026-10-10T12:00:00.000Z",
     observaciones: "Adjuntar corrección", programa: { id: 4, nombre: "Doctorado de prueba" },
+    configuracionTramite: { id: 2, nombre: "Grado de Doctor", descripcion: null, monto: "250.00", plazos: "20 días" },
+    pagos: [{ id: 5, estado: "observado", modalidad: "caja_unsch", actualizadoEn: "2026-10-12T12:00:00.000Z" }],
     documentos: [{ id: 17, nombre: "Constancia", tipoDoc: "documento_emitido" }],
     validaciones: [{ id: 18, estado: "observado", observacion: "Firma pendiente", plantilla: { id: 2, nombre: "Firma", descripcion: "Firmar", tipo: "documental", obligatorio: true } }],
     historial: [{ id: 21, estadoDespues: "observado", creadoEn: "2026-10-11T12:00:00.000Z", motivo: "Revisar firma" }],
   };
+  const solicitudAprobada = { ...solicitud, id: 10, codigo: "SIGEP-TEST-10", validaciones: [], pagos: [{ id: 6, estado: "aprobado", modalidad: "caja_unsch", actualizadoEn: "2026-10-12T12:00:00.000Z" }] };
   let marcadasTodas = false;
   server.use(
-    http.get("*/api/sigep/solicitudes", () => HttpResponse.json([solicitud])),
+    http.get("*/api/sigep/solicitudes", () => HttpResponse.json([solicitud, solicitudAprobada])),
     http.get("*/api/sigep/solicitudes/notificaciones", () => HttpResponse.json({
       datos: [
         { id: 3, solicitudId: 9, tipo: "observacion_registrada", mensaje: "Hay una observación", leida: false, creadoEn: "2026-10-11T12:00:00.000Z", leidaEn: null },
@@ -35,6 +38,10 @@ it("calcula indicadores desde solicitudes propias y permite marcar notificacione
   </PerfilEstudiante.Provider>);
 
   expect(await screen.findByText("Actividad reciente")).toBeInTheDocument();
+  const pagar = screen.getByRole("link", { name: "Pagar" });
+  const verPago = screen.getByRole("link", { name: "Ver pago" });
+  expect(pagar).toHaveAttribute("href", "/mis-tramites/pagos?solicitudId=9");
+  expect(verPago).toHaveAttribute("href", "/mis-tramites/pagos?solicitudId=10");
   const indicadorObservado = screen.getAllByText("Observaciones pendientes", { exact: true }).find((elemento) => elemento.closest("a"));
   expect(indicadorObservado?.closest("a")).toHaveTextContent("1");
   expect(screen.getByText("Hay una observación")).toBeInTheDocument();

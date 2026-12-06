@@ -402,6 +402,44 @@
       ]
     },
     {
+      "name": "Catálogo de trámites pagables de mis programas",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes/catalogo",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes",
+            "catalogo"
+          ]
+        },
+        "description": "OpenAPI: GET /api/solicitudes/catalogo"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/solicitudes/catalogo responde 200', () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json().datos;",
+              "pm.test('el catálogo solo contiene opciones configuradas', () => pm.expect(datos).to.be.an('array'));",
+              "if (datos?.[0]) pm.collectionVariables.set('configuracionTramiteId', String(datos[0].configuracionTramiteId));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Crear solicitud de grado de maestro",
       "request": {
         "method": "POST",

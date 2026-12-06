@@ -1,0 +1,54 @@
+import { beforeEach, expect, jest, test } from "@jest/globals";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import CatalogoTramites from "../../tramitar-y-pagar/page";
+import { solicitudes } from "../../grados-titulos/solicitudes-api";
+const mockPush = jest.fn();
+
+function renderCatalogo() {
+  return render(<AppRouterContext.Provider value={{ push: mockPush } as never}><CatalogoTramites /></AppRouterContext.Provider>);
+}
+
+const opciones = [
+  { configuracionTramiteId: 1, matriculaId: 10, tipoTramite: "grado_maestro", nombre: "Grado de Maestro", descripcion: "ObtenciÃ³n del grado", plazo: "20 dÃ­as", monto: "250.00", sinCosto: false, programa: { id: 2, nombre: "MaestrÃ­a A" }, requisitos: [{ id: 1, nombre: "Certificado", descripcion: "", obligatorio: true, versionNorm: "1" }] },
+  { configuracionTramiteId: 2, matriculaId: 10, tipoTramite: "constancia", nombre: "Constancia de egreso", descripcion: null, plazo: null, monto: null, sinCosto: true, programa: { id: 2, nombre: "MaestrÃ­a A" }, requisitos: [] },
+];
+
+beforeEach(() => {
+  mockPush.mockClear();
+  solicitudes.catalogo = jest.fn().mockResolvedValue({ ok: true, datos: { datos: opciones } }) as typeof solicitudes.catalogo;
+  solicitudes.crear = jest.fn().mockResolvedValue({ ok: true, datos: { id: 44 } }) as typeof solicitudes.crear;
+});
+
+test("lista trÃ¡mites configurados con sus requisitos, plazo y monto o Sin costo", async () => {
+  renderCatalogo();
+  expect(await screen.findByRole("heading", { name: "Grado de Maestro" })).toBeInTheDocument();
+  expect(screen.getByText(/Certificado/)).toBeInTheDocument();
+  expect(screen.getAllByText("Plazo:")[0].parentElement).toHaveTextContent("20 dÃ­as");
+  expect(screen.getByText("S/ 250.00")).toBeInTheDocument();
+  expect(screen.getByText("Sin costo")).toBeInTheDocument();
+});
+
+test("busca y filtra trÃ¡mites, limpia filtros y encamina opciones pagables y gratuitas", async () => {
+  renderCatalogo();
+  await screen.findByRole("heading", { name: "Grado de Maestro" });
+  fireEvent.change(screen.getByLabelText("Buscar por nombre"), { target: { value: "constancia" } });
+  expect(screen.getByText("Constancia de egreso")).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Grado de Maestro" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+  fireEvent.change(screen.getByLabelText("Filtrar por tipo"), { target: { value: "grado_maestro" } });
+  expect(screen.getByRole("heading", { name: "Grado de Maestro" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Constancia de egreso" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole("button", { name: "Tramitar" })[0]);
+  await waitFor(() => expect(solicitudes.crear).toHaveBeenCalledWith("grado_maestro", 2, 1));
+  expect(mockPush).toHaveBeenCalledWith("/mis-tramites/pagos?solicitudId=44");
+});
+
+test("una opciÃ³n sin costo conserva el flujo actual de solicitudes", async () => {
+  renderCatalogo();
+  await screen.findByText("Constancia de egreso");
+  fireEvent.click(screen.getAllByRole("button", { name: "Tramitar" })[1]);
+  await waitFor(() => expect(solicitudes.crear).toHaveBeenCalledWith("constancia", 2, 2));
+  expect(mockPush).toHaveBeenCalledWith("/mis-tramites/solicitudes");
+});
+

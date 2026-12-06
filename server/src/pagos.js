@@ -66,16 +66,23 @@ function registrarPagos(app, prisma, autenticar, directorio) {
   });
   router.get("/solicitudes/:solicitudId/pagos/configuracion", async (req, res) => {
     const id = Number(req.params.solicitudId);
-    const solicitud = await prisma.solicitud.findFirst({ where: { id, usuarioId: req.usuario.id }, select: { id: true, programa: { select: { configuracionTramite: { select: { monto: true } } } } } });
+    const solicitud = await prisma.solicitud.findFirst({ where: { id, usuarioId: req.usuario.id }, select: { id: true, programaId: true, tipoTramite: true, configuracionTramiteId: true, programa: { select: { nombre: true } } } });
     if (!solicitud) return res.sendStatus(404);
-    const monto = solicitud.programa.configuracionTramite?.monto ?? null;
-    return res.json({ requerido: monto !== null, monto: monto === null ? null : String(monto) });
+    const configuracion = solicitud.configuracionTramiteId
+      ? await prisma.configuracionTramite.findUnique({ where: { id: solicitud.configuracionTramiteId }, select: { monto: true } })
+      : await prisma.configuracionTramite.findFirst({ where: { programaId: solicitud.programaId, tipoTramite: solicitud.tipoTramite }, select: { monto: true } });
+    const monto = configuracion?.monto ?? null;
+    const nombreTramite = solicitud.configuracionTramiteId
+      ? (await prisma.configuracionTramite.findUnique({ where: { id: solicitud.configuracionTramiteId }, select: { nombre: true } }))?.nombre
+      : null;
+    return res.json({ requerido: monto !== null, monto: monto === null ? null : String(monto), nombreTramite: nombreTramite ?? solicitud.tipoTramite.replaceAll("_", " "), programa: solicitud.programa.nombre });
   });
   router.post("/solicitudes/:solicitudId/pagos", async (req,res) => {
     if (req.usuario.rol !== "estudiante") return res.sendStatus(403);
     if (req.body && Object.keys(req.body).length) return res.status(422).json({ error: "El monto y demás campos del pago los determina el servidor" });
-    const id = Number(req.params.solicitudId); const sol = await prisma.solicitud.findFirst({ where: { id, usuarioId: req.usuario.id, estado: "borrador" }, include: { programa: { include: { configuracionTramite: true } } } });
-    const monto = sol?.programa.configuracionTramite?.monto;
+    const id = Number(req.params.solicitudId); const sol = await prisma.solicitud.findFirst({ where: { id, usuarioId: req.usuario.id, estado: "borrador" }, include: { configuracionTramite: true } });
+    const configuracion = sol?.configuracionTramite ?? (sol ? await prisma.configuracionTramite.findFirst({ where: { programaId: sol.programaId, tipoTramite: sol.tipoTramite } }) : null);
+    const monto = configuracion?.monto;
     if (!sol) return res.sendStatus(404); if (!monto || Number(monto) <= 0) return res.status(422).json({ error: "El trámite no tiene un monto oficial configurado" });
     try { const pago = await prisma.$transaction(async (db) => { const p = await db.pago.create({ data: { solicitudId: id, monto } }); await crearEvento(db, { ...p, solicitud: sol }, req.usuario.id, null, p.estado, null, "crear_pago"); return p; }); return res.status(201).json({ ...pago, monto: String(pago.monto) }); }
     catch (e) { if (e.code === "P2002" || e.code === "P2034") return res.status(409).json({ error: "Ya existe un intento de pago vigente" }); throw e; }

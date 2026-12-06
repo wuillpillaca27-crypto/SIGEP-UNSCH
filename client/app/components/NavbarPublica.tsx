@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const MENU_ITEMS = [
+  { id: "tramitar-pagar", label: "TRAMITAR Y PAGAR", href: "/tramitar-y-pagar", icon: <IcoTramites />, items: null },
   {
     id: "grados", label: "GRADOS Y TÍTULOS", href: "/grados-titulos",
     icon: <IcoGrados />,

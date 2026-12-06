@@ -292,3 +292,13 @@ Inventario de archivos rastreados por Git en las seis ?reas solicitadas. La refe
 | Datos institucionales | `server/src/pagos.js`, `client/app/admin/configuracion/medios-pago/page.tsx` | Solo administrador modifica; medios sin datos aparecen no disponibles. |
 | Contrato y pruebas | `server/openapi.json`, `tests/postman/generar-coleccion.js`, `server/src/pagos.test.js`, `client/app/__tests__/mis-tramites/pagos.test.tsx` | Pendiente registrar resultado de regeneraci?n Postman/Newman y suites de la corrida final. |
 | Datos oficiales pendientes | Configuraci?n UNSCH | N?meros Yape/Plin, cuentas, CCI, titulares, QR e instrucciones de caja. No hay confirmaci?n externa; Tesorer?a valida manualmente. |
+
+## Spec 037 - Catálogo de trámites pagables
+
+| Requisito | Artefactos | Evidencia / estado |
+|---|---|---|
+| Varias configuraciones por programa y compatibilidad | `server/prisma/schema.prisma`, `server/prisma/migrations/20261205120000_catalogo_tramites/migration.sql`, `server/src/solicitudes.js` | Identidad estable y backfill para datos anteriores; consulta de catálogo limitada a matrículas propias elegibles. |
+| Catálogo y solicitud vinculada | `server/src/solicitudes.js`, `client/app/tramitar-y-pagar/`, `client/app/grados-titulos/solicitudes-api.ts` | El catálogo entrega requisitos/plazo/monto oficial; el servidor valida titularidad y configuración al crear o retomar. |
+| Pago y continuidad | `client/app/components/MediosPago.tsx`, `client/app/mis-tramites/page.tsx`, `server/src/pagos.js` | Reutiliza el flujo 036; Mis Trámites incluye el estado de pago por solicitud; monto nulo no requiere pago. |
+| Contratos y pruebas | `server/openapi.json`, `tests/postman/generar-coleccion.js`, `server/src/solicitudes-catalogo.test.js`, `client/app/__tests__/` | Resultados ejecutados se registran en `specs/037-catalogo-tramites-pagables/quickstart.md`. |
+| Datos oficiales | Configuración UNSCH | Faltan teléfonos Yape/Plin, banco, cuentas, CCI, titulares, QR e instrucciones de caja; no se simulan integraciones. |

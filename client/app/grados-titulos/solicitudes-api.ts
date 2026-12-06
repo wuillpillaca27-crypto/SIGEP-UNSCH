@@ -10,7 +10,7 @@ export type Perfil = {
   estudiante: { codigoUniv: string; programa: { id: number; nombre: string; tipo: string } } | null;
 };
 export type Solicitud = {
-  id: number; codigo: string; estado: string; tipoTramite: string; presentadoEn: string | null;
+  id: number; codigo: string; estado: string; tipoTramite: string; configuracionTramiteId?: number | null; configuracionTramite?: { id: number; nombre: string; descripcion: string | null; monto: string | number | null; plazos: string | null } | null; presentadoEn: string | null;
   creadoEn?: string; actualizadoEn?: string;
   observaciones: string | null; programa: { id?: number; nombre: string };
   documentos: { id: number; nombre: string; tipoDoc: string }[];
@@ -19,6 +19,13 @@ export type Solicitud = {
     plantilla: { id: number; nombre: string; descripcion: string; tipo: string; obligatorio: boolean };
   }[];
   historial: { id: number; estadoDespues: string; creadoEn: string; motivo: string | null }[];
+  pagos?: { id: number; estado: string; modalidad: string | null; actualizadoEn: string }[];
+};
+export type OpcionCatalogo = {
+  configuracionTramiteId: number; matriculaId: number; tipoTramite: string; nombre: string;
+  descripcion: string | null; plazo: string | null; monto: string | number | null; sinCosto: boolean;
+  programa: { id: number; nombre: string };
+  requisitos: { id: number; nombre: string; descripcion: string; obligatorio: boolean; versionNorm: string }[];
 };
 export type Notificacion = { id: number; solicitudId: number | null; tipo: string; mensaje: string; leida: boolean; creadoEn: string; leidaEn: string | null };
 type MotivoMatricula = "programa_inactivo" | "sin_requisitos_activos" | "tramite_deshabilitado" | "plantilla_no_publicada" | "matricula_no_habilitada";
@@ -46,14 +53,16 @@ export const solicitudes = {
   }),
   perfil: () => api.get<Perfil>("/auth/perfil"),
   opciones: () => api.get<OpcionesSolicitud>("/solicitudes/opciones"),
+  catalogo: () => api.get<{ datos: OpcionCatalogo[] }>("/solicitudes/catalogo"),
   cerrarSesion: () => api.post<{ ok: boolean }>("/auth/logout", {}),
   listar: () => api.get<Solicitud[]>("/solicitudes"),
   notificaciones: () => api.get<{ datos: Notificacion[]; noLeidas: number }>("/solicitudes/notificaciones"),
   marcarNotificacion: (id: number) => api.patch<{ ok: boolean }>(`/solicitudes/notificaciones/${id}/leer`, {}),
   marcarTodasNotificaciones: () => api.patch<{ actualizadas: number }>("/solicitudes/notificaciones/leer-todas", {}),
-  crear: (tipoTramite: string, programaId?: number) => api.post<Solicitud>("/solicitudes", {
+  crear: (tipoTramite: string, programaId?: number, configuracionTramiteId?: number) => api.post<Solicitud>("/solicitudes", {
     tipoTramite,
     ...(programaId !== undefined ? { programaId } : {}),
+    ...(configuracionTramiteId !== undefined ? { configuracionTramiteId } : {}),
   }),
   presentar: (id: number) => api.post<Solicitud>(`/solicitudes/${id}/presentar`, {}),
   subsanar: (id: number) => api.post<Solicitud>(`/solicitudes/${id}/subsanar`, {}),

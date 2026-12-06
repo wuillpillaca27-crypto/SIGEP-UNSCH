@@ -14,8 +14,9 @@ describe("modelo PostgreSQL de pagos", () => {
     expect(relacionado.solicitud.usuarioId).toBe(ctx.usuarios.alumno.id);
     expect(relacionado.solicitud.programaId).toBe(ctx.programaId());
 
-    await ctx.prisma.configuracionTramite.update({ where: { programaId: ctx.programaId() }, data: { monto: null } });
-    await expect(ctx.prisma.configuracionTramite.update({ where: { programaId: ctx.programaId() }, data: { monto: "0" } })).rejects.toThrow(/monto_positivo/);
+    const configuracion = await ctx.prisma.configuracionTramite.findFirst({ where: { programaId: ctx.programaId() } });
+    await ctx.prisma.configuracionTramite.update({ where: { id: configuracion.id }, data: { monto: null } });
+    await expect(ctx.prisma.configuracionTramite.update({ where: { id: configuracion.id }, data: { monto: "0" } })).rejects.toThrow(/monto_positivo/);
     await expect(ctx.prisma.pago.create({ data: { solicitudId: solicitud.id, monto: "0" } })).rejects.toThrow(/pagos_monto_check/);
   });
 
