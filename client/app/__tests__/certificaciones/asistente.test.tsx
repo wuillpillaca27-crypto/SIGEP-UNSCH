@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { server } from "@/jest.setup";
 import AsistenteCertificacion from "@/app/grados-titulos/iniciar-solicitud/asistente";
 import { solicitudes, type Matricula, type OpcionesSolicitud } from "@/app/grados-titulos/solicitudes-api";
@@ -196,7 +197,7 @@ describe("Asistente de certificación", () => {
       validaciones: [{ id: 44, estado: "pendiente", observacion: null, plantilla: opciones.programas[0].tramites[0].requisitos[0] }], historial: [],
     };
     jest.spyOn(solicitudes, "crear").mockResolvedValue({ ok: true, datos: borrador });
-    render(<AsistenteCertificacion seleccion="diplomados" navegar={mockReplace} />);
+    render(<AppRouterContext.Provider value={{ push: mockReplace } as never}><AsistenteCertificacion seleccion="diplomados" navegar={mockReplace} /></AppRouterContext.Provider>);
     expect(await screen.findByRole("heading", { name: "Datos personales" })).toBeInTheDocument();
     expect(screen.getByText(perfil.dni)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));

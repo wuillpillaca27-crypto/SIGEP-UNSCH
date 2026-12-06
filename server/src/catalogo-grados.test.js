@@ -23,9 +23,12 @@ test("C-01 a C-07: el catálogo público filtra programas y requisitos en Postgr
     { id: 3, nombre: "Otro tipo de programa", tipo: "maestria", facultad: "Letras", activo: true },
     { id: 4, nombre: "Programa de demostración", tipo: "doctorado", facultad: "Entorno local de demostración", activo: true },
   ] });
+  const configuracion = await prisma.configuracionTramite.create({ data: {
+    programaId: 1, tipoTramite: "grado_doctor", nombre: "Grado doctoral", habilitado: true,
+  } });
   await prisma.plantillaRequisito.createMany({ data: [
-    { id: 1, programaId: 1, tipoTramite: "grado_doctor", codigo: "REQ-CAT-1", nombre: "Plantilla de prueba", descripcion: "Texto de prueba", tipo: "documental", obligatorio: true, versionNorm: "v-prueba", orden: 1, activo: true },
-    { id: 2, programaId: 1, tipoTramite: "grado_doctor", codigo: "REQ-CAT-2", nombre: "Plantilla inactiva", descripcion: "Texto de prueba", tipo: "documental", obligatorio: true, versionNorm: "v-prueba", orden: 2, activo: false },
+    { id: 1, configuracionTramiteId: configuracion.id, programaId: 1, tipoTramite: "grado_doctor", codigo: "REQ-CAT-1", nombre: "Plantilla de prueba", descripcion: "Texto de prueba", tipo: "documental", obligatorio: true, versionNorm: "v-prueba", orden: 1, activo: true },
+    { id: 2, configuracionTramiteId: configuracion.id, programaId: 1, tipoTramite: "grado_doctor", codigo: "REQ-CAT-2", nombre: "Plantilla inactiva", descripcion: "Texto de prueba", tipo: "documental", obligatorio: true, versionNorm: "v-prueba", orden: 2, activo: false },
     { id: 3, programaId: 1, tipoTramite: "grado_doctor", codigo: "DEMO-PRUEBA", nombre: "Plantilla de demostración", descripcion: "Texto de prueba", tipo: "documental", versionNorm: "Demostración" },
   ] });
   await fixture.sincronizarSecuencias();

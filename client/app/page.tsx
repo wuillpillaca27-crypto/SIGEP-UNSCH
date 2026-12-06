@@ -74,6 +74,7 @@ export default function Home() {
         </button>
         <div className="btns">
           <a className="btn btn-rojo" href="/login">INICIAR SESIÓN</a>
+          <a className="btn btn-borde" href="/tramitar-y-pagar">TRAMITAR Y PAGAR</a>
           <a className="btn btn-borde" href="/verificar-documento">CONSULTAR MI TRÁMITE</a>
         </div>
       </section>

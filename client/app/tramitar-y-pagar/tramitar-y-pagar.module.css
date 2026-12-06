@@ -1,0 +1,24 @@
+.pagina { min-height: 70vh; padding: 2rem clamp(1rem, 4vw, 4rem) 4rem; background: #f8f4ed; }
+.cabecera { padding: clamp(2rem, 5vw, 4.5rem); color: #fff; background: linear-gradient(120deg, #65172f, #84233f); border-radius: 1rem; box-shadow: 0 1rem 2.5rem #35101d20; }
+.cabecera h1 { margin: .25rem 0 .5rem; font-size: clamp(2rem, 5vw, 3.5rem); }
+.cabecera p { margin: 0; }
+.eyebrow { color: #f1d278; font-size: .8rem; font-weight: 800; letter-spacing: .12em; }
+.catalogo { max-width: 78rem; margin: 2rem auto 0; }
+.catalogo h2 { color: #65172f; }
+.filtros { display: grid; grid-template-columns: minmax(16rem, 2fr) minmax(12rem, 1fr) auto; align-items: end; gap: 1rem; margin: 1.25rem 0; }
+.filtros label { display: grid; gap: .35rem; font-weight: 650; }
+.filtros input, .filtros select { min-height: 2.8rem; padding: .5rem .7rem; border: 1px solid #777; border-radius: .4rem; background: #fff; color: #242124; }
+.limpiar { min-height: 2.8rem; padding: .5rem .8rem; border: 1px solid #65172f; border-radius: .4rem; color: #65172f; background: #fff; font-weight: 700; cursor: pointer; }
+.tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.tarjeta { display: flex; flex-direction: column; gap: .9rem; padding: 1.25rem; border: 1px solid #ded5ca; border-top: .3rem solid #c9a227; border-radius: .8rem; background: #fff; box-shadow: 0 .3rem 1rem #31111a0c; }
+.tarjeta h3 { margin: .4rem 0 .1rem; color: #65172f; }
+.tarjeta p { margin: .3rem 0; }
+.tipo { color: #8b233c; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.programa { color: #575057; font-size: .93rem; }
+.detalle { display: grid; gap: .3rem; margin-top: auto; }
+.detalle ul { margin: .25rem 0; padding-left: 1.25rem; }
+.monto { padding-top: .6rem; border-top: 1px solid #e9e0d4; }
+.error { color: #a01828; }
+.pagina :focus-visible { outline: 3px solid #bf8e13; outline-offset: 3px; }
+@media (max-width: 760px) { .tarjetas { grid-template-columns: 1fr; } .filtros { grid-template-columns: 1fr; } }
+@media (min-width: 520px) and (max-width: 760px) { .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
