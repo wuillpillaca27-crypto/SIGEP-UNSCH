@@ -15,6 +15,7 @@ import {
   type Solicitud,
 } from "../solicitudes-api";
 import { esCertificacion, rutaSolicitud } from "../tramites";
+import MediosPago from "../../components/MediosPago";
 import styles from "../orientacion.module.css";
 import visual from "./asistente.module.css";
 
@@ -270,6 +271,7 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
           {paso === 4 && solicitud && (
             <>
               <h4>Confirma tu solicitud</h4>
+              <MediosPago solicitudId={solicitud.id} />
               <dl className={styles.datos}>
                 <div><dt>Estudiante</dt><dd>{perfil.nombres} {perfil.apellidos}</dd></div>
                 <div><dt>Documento</dt><dd>{perfil.dni}</dd></div>

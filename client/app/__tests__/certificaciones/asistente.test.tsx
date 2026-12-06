@@ -146,6 +146,11 @@ describe("Asistente de certificación", () => {
   });
 
   it("presenta los cinco pasos y crea un borrador del programa seleccionado", async () => {
+    server.use(
+      http.get("*/api/sigep/solicitudes/33/pagos", () => HttpResponse.json([])),
+      http.get("*/api/sigep/pagos/medios", () => HttpResponse.json([])),
+      http.get("*/api/sigep/solicitudes/33/pagos/configuracion", () => HttpResponse.json({ requerido: false, monto: null })),
+    );
     jest.spyOn(solicitudes, "perfil").mockResolvedValue({ ok: true, datos: perfil });
     jest.spyOn(solicitudes, "opciones").mockResolvedValue({ ok: true, datos: opciones });
     const borrador = {

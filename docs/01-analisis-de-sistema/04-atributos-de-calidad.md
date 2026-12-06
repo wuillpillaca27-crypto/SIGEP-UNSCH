@@ -32,3 +32,6 @@ Las mediciones actuales para estos atributos estÃ¡n **no medidas** en las fuente
 - Evidencia del servidor: `server/src/index.js`, `identidad.js`, `solicitudes.js`, `revision-grados.js`, `administracion.js`, `verificacion-documentos.js`.
 - Modelo de datos: `server/prisma/schema.prisma` (`Auditoria`, `Revision`, `HistorialEstado`).
 - Estructura del cliente: `client/app/` y `client/package.json`.
+
+## Spec 036 — Calidad
+Los datos financieros y comprobantes se limitan por titularidad y rol. La capacidad se valida con el perfil de carga existente; no se declara rendimiento no medido. La interfaz mantiene navegación por teclado y diseño móvil.

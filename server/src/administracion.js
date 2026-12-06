@@ -65,9 +65,13 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
   router.patch("/configuracion-academica/:id", soloAdmin, async (req, res) => {
     const id = Number(req.params.id);
     const { nombre, facultad, activo, habilitado, tipoTramite } = req.body ?? {};
+    const monto = req.body?.monto === "" || req.body?.monto === null || req.body?.monto === undefined
+      ? null : Number(req.body.monto);
     const campos = ["fuente", "costos", "plazos", "procedimiento"];
     if (!Number.isSafeInteger(id) || id < 1 || !texto(nombre, 160) || !texto(facultad, 160) ||
         typeof activo !== "boolean" || typeof habilitado !== "boolean" ||
+        (req.body?.monto !== undefined && req.body?.monto !== "" && req.body?.monto !== null &&
+          (!Number.isFinite(monto) || monto <= 0 || !/^\d{1,10}(\.\d{1,2})?$/.test(String(req.body.monto)))) ||
         campos.some((campo) => typeof req.body[campo] !== "string" || req.body[campo].length > 2000)) {
       return res.status(400).json({ error: "Revisa los campos de configuración." });
     }
@@ -84,7 +88,8 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
         where: { programaId: id, tipoTramite, activo: true, ...requisitosVisibles() }, select: { id: true },
       })) return 409;
       const datos = { nombre: nombre.trim(), facultad: facultad.trim(), activo };
-      const configuracion = { tipoTramite, habilitado, ...normativa };
+      const configuracion = { tipoTramite, habilitado, ...normativa,
+        ...(req.body?.monto !== undefined ? { monto } : {}) };
       await db.programa.update({ where: { id }, data: { ...datos, configuracionTramite: {
         upsert: { create: configuracion, update: configuracion },
       } } });
@@ -196,7 +201,7 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
     const codigoUniv = texto(req.body?.codigoUniv, 40);
     const programaId = Number(req.body?.programaId);
     if (!nombres || !apellidos || !/^\d{8}$/.test(dni) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-        !["estudiante", "operador", "administrador"].includes(rol) || typeof password !== "string" ||
+        !["estudiante", "operador", "administrador", "tesoreria"].includes(rol) || typeof password !== "string" ||
         password.length < 10 || Buffer.byteLength(password) > 72) {
       return res.status(400).json({ error: "Completa los datos y utiliza una contraseña de al menos 10 caracteres y hasta 72 bytes." });
     }

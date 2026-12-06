@@ -123,7 +123,7 @@ export default function Gestion({ seccion }: { seccion: Seccion }) {
               <label>DNI<input name="dni" required inputMode="numeric" pattern="[0-9]{8}" maxLength={8} /></label>
               <label>Correo personal<input name="email" type="email" required maxLength={254} /></label>
               <label>Contraseña inicial<input name="password" type="password" required minLength={10} maxLength={72} autoComplete="new-password" /></label>
-              <label>Rol<select name="rol" value={rol} onChange={(e) => setRol(e.target.value)}><option value="estudiante">Estudiante</option><option value="operador">Operador</option><option value="administrador">Administrador</option></select></label>
+              <label>Rol<select name="rol" value={rol} onChange={(e) => setRol(e.target.value)}><option value="estudiante">Estudiante</option><option value="operador">Operador</option><option value="tesoreria">Tesorería</option><option value="administrador">Administrador</option></select></label>
               {rol === "estudiante" && <><label>Código universitario<input name="codigoUniv" required maxLength={40} /></label>{selectorPrograma}</>}
             </>}
             {seccion === "requisitos" && <>

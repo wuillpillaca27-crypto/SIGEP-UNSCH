@@ -202,12 +202,13 @@ describe("Administración", () => {
     const ruta = "/administracion/configuracion-academica/1";
     const publicacion = `/administracion/requisitos/${alta.body.id}/publicacion`;
     const configuracion = { nombre: "Doctorado de prueba", facultad: "Ciencias", activo: true, habilitado: true,
-      tipoTramite: "grado_doctor", fuente: "Referencia de prueba", costos: "", plazos: "", procedimiento: "" };
+      tipoTramite: "grado_doctor", fuente: "Referencia de prueba", costos: "", plazos: "", procedimiento: "", monto: "125.50" };
     expect((await ctx.pedir(publicacion, { rol: "operador", metodo: "PATCH", datos: { activo: true } })).status).toBe(403);
     expect((await ctx.pedir(publicacion, { rol: "administrador", metodo: "PATCH", datos: { activo: true } })).status).toBe(200);
     expect((await ctx.pedir(ruta, { rol: "administrador", metodo: "PATCH", datos: configuracion })).status).toBe(200);
     const detalle = await ctx.pedir(ruta, { rol: "administrador" });
-    expect(detalle.body.configuracionTramite).toMatchObject({ habilitado: true, tipoTramite: "grado_doctor" });
+    expect(detalle.body.configuracionTramite).toMatchObject({ habilitado: true, tipoTramite: "grado_doctor", monto: "125.5" });
+    expect((await ctx.pedir(ruta, { rol: "administrador", metodo: "PATCH", datos: { ...configuracion, monto: "0" } })).status).toBe(400);
     expect(detalle.body.plantillasRequisito).toEqual(expect.arrayContaining([expect.objectContaining({ id: alta.body.id, obligatorio: false, activo: true })]));
     expect(detalle.body.cambiosAcademicos.map(({ accion }) => accion).slice(0, 3)).toEqual(["configurar_tramite", "publicar_requisito", "crear_requisito"]);
   });
