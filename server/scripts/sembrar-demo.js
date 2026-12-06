@@ -99,6 +99,7 @@ async function sembrar() {
       await cuenta("administracion", 10, "administrador");
       await cuenta("revision", 11, "operador");
       await cuenta("autoridad", 12, "operador");
+      await cuenta("tesoreria", 13, "tesoreria");
       return resultados;
     }, { timeout: 30000 });
     writeFileSync(archivo, "Cuenta\tRol\tDNI\tCorreo\tContraseña\n" + filas.join("\n") + "\n", { mode: 0o600 });

@@ -47,3 +47,6 @@ Mantener el origen y sus respaldos hasta aceptar reconciliación, autenticación
 ## Límites y referencias
 
 Esta guía no declara que los datos ya se hayan importado ni que una base institucional esté aprovisionada. Fuentes: `specs/011-migrar-postgresql/{spec,plan,research,data-model,quickstart}.md`, `specs/011-migrar-postgresql/contracts/operaciones-base-datos.md`, `server/prisma/schema.prisma`, `server/prisma.config.ts`, `server/src/index.js` y `server/scripts/inicializar-base.js`.
+
+## Spec 036 — Persistencia
+Los cambios de medios de pago se despliegan exclusivamente con migraciones PostgreSQL versionadas y aditivas. No usar sincronización destructiva del esquema ni backfill de datos institucionales desconocidos.

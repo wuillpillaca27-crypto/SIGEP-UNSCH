@@ -12,557 +12,2341 @@
     }
   ],
   "tags": [
-    { "name": "Catálogo de grados" },
-    { "name": "Identidad" },
-    { "name": "Identidad Google" },
-    { "name": "Solicitudes" },
-    { "name": "Revisión de grados" },
-    { "name": "Administración" },
-    { "name": "Verificación de documentos" },
-    { "name": "Servicio", "description": "Operaciones de observabilidad de la API." }
+    {
+      "name": "Catálogo de grados"
+    },
+    {
+      "name": "Identidad"
+    },
+    {
+      "name": "Identidad Google"
+    },
+    {
+      "name": "Solicitudes"
+    },
+    {
+      "name": "Revisión de grados"
+    },
+    {
+      "name": "Administración"
+    },
+    {
+      "name": "Verificación de documentos"
+    },
+    {
+      "name": "Servicio",
+      "description": "Operaciones de observabilidad de la API."
+    },
+    {
+      "name": "Medios de pago"
+    },
+    {
+      "name": "Tesorería"
+    }
   ],
   "paths": {
     "/api/catalogo-grados/{tramite}": {
       "get": {
-        "tags": ["Catálogo de grados"],
+        "tags": [
+          "Catálogo de grados"
+        ],
         "summary": "Listar programas activos para un trámite",
-        "parameters": [{ "$ref": "#/components/parameters/Tramite" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tramite"
+          }
+        ],
         "responses": {
-          "200": { "description": "Lista de programas en la propiedad `datos`." },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Lista de programas en la propiedad `datos`."
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/catalogo-grados/{tramite}/{programaId}": {
       "get": {
-        "tags": ["Catálogo de grados"],
+        "tags": [
+          "Catálogo de grados"
+        ],
         "summary": "Consultar requisitos y normativa de un programa",
         "parameters": [
-          { "$ref": "#/components/parameters/Tramite" },
-          { "$ref": "#/components/parameters/ProgramaId" }
+          {
+            "$ref": "#/components/parameters/Tramite"
+          },
+          {
+            "$ref": "#/components/parameters/ProgramaId"
+          }
         ],
         "responses": {
-          "200": { "description": "Requisitos activos y, si están configurados, datos normativos y formatos HTTPS autorizados. Los programas de demostración se identifican y no publican formatos oficiales." },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Requisitos activos y, si están configurados, datos normativos y formatos HTTPS autorizados. Los programas de demostración se identifican y no publican formatos oficiales."
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/orientacion": {
       "post": {
         "summary": "Registrar una consulta de orientación y generar un código de atención",
-        "responses": { "201": { "description": "Código y fecha de registro." }, "400": { "$ref": "#/components/responses/SolicitudInvalida" } }
+        "responses": {
+          "201": {
+            "description": "Código y fecha de registro."
+          },
+          "400": {
+            "$ref": "#/components/responses/SolicitudInvalida"
+          }
+        }
       }
     },
     "/api/orientacion/consultar": {
       "post": {
         "summary": "Consultar la respuesta con el código de atención y el correo registrado",
-        "responses": { "200": { "description": "Fecha y respuesta, si existe." }, "404": { "$ref": "#/components/responses/NoEncontrado" } }
+        "responses": {
+          "200": {
+            "description": "Fecha y respuesta, si existe."
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          }
+        }
       }
     },
     "/api/atencion-orientacion": {
       "get": {
         "summary": "Listar consultas para personal autorizado",
-        "security": [{ "cookieAuth": [] }],
-        "responses": { "200": { "description": "Bandeja paginada." }, "403": { "description": "Permisos insuficientes." } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bandeja paginada."
+          },
+          "403": {
+            "description": "Permisos insuficientes."
+          }
+        }
       }
     },
     "/api/atencion-orientacion/{id}/respuesta": {
       "patch": {
         "summary": "Responder una consulta de orientación pendiente",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
-        "security": [{ "cookieAuth": [] }],
-        "responses": { "200": { "description": "Respuesta registrada." }, "409": { "description": "Consulta respondida o inexistente." } }
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta registrada."
+          },
+          "409": {
+            "description": "Consulta respondida o inexistente."
+          }
+        }
       }
     },
     "/api/solicitudes/{id}/constancia": {
       "get": {
         "summary": "Descargar el acuse interno de una solicitud presentada por el titular",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
-        "security": [{ "cookieAuth": [] }],
-        "responses": { "200": { "description": "Archivo de texto de presentación." }, "404": { "$ref": "#/components/responses/NoEncontrado" } }
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo de texto de presentación."
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          }
+        }
       }
     },
     "/api/salud": {
       "get": {
         "summary": "Comprobar la disponibilidad de la API y el esquema PostgreSQL",
         "responses": {
-          "200": { "description": "La API pudo consultar la tabla de programas." },
-          "503": { "$ref": "#/components/responses/NoDisponible" }
+          "200": {
+            "description": "La API pudo consultar la tabla de programas."
+          },
+          "503": {
+            "$ref": "#/components/responses/NoDisponible"
+          }
         }
       }
     },
     "/api/auth/login": {
       "post": {
-        "tags": ["Identidad"],
+        "tags": [
+          "Identidad"
+        ],
         "summary": "Iniciar sesión con DNI o correo y contraseña",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
         },
         "responses": {
-          "200": { "description": "Sesión iniciada; devuelve el usuario y establece una cookie de sesión." },
-          "400": { "$ref": "#/components/responses/SolicitudInvalida" },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "429": { "description": "Se alcanzó el límite de intentos de inicio de sesión." },
-          "503": { "$ref": "#/components/responses/NoDisponible" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Sesión iniciada; devuelve el usuario y establece una cookie de sesión."
+          },
+          "400": {
+            "$ref": "#/components/responses/SolicitudInvalida"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "429": {
+            "description": "Se alcanzó el límite de intentos de inicio de sesión."
+          },
+          "503": {
+            "$ref": "#/components/responses/NoDisponible"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/auth/logout": {
       "post": {
-        "tags": ["Identidad"],
+        "tags": [
+          "Identidad"
+        ],
         "summary": "Cerrar sesión y borrar la cookie de sesión",
-        "responses": { "200": { "description": "Devuelve `{ ok: true }` y borra la cookie." }, "default": { "$ref": "#/components/responses/Error" } }
+        "responses": {
+          "200": {
+            "description": "Devuelve `{ ok: true }` y borra la cookie."
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/auth/perfil": {
       "get": {
-        "tags": ["Identidad"],
+        "tags": [
+          "Identidad"
+        ],
         "summary": "Consultar el perfil de la sesión actual",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "responses": {
-          "200": { "description": "Perfil del usuario autenticado." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "503": { "$ref": "#/components/responses/NoDisponible" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Perfil del usuario autenticado."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "503": {
+            "$ref": "#/components/responses/NoDisponible"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/auth/google/estado": {
       "get": {
-        "tags": ["Identidad Google"],
+        "tags": [
+          "Identidad Google"
+        ],
         "summary": "Consultar si el acceso con Google está habilitado",
-        "responses": { "200": { "description": "Devuelve un indicador booleano `habilitado`." }, "default": { "$ref": "#/components/responses/Error" } }
+        "responses": {
+          "200": {
+            "description": "Devuelve un indicador booleano `habilitado`."
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/auth/google/iniciar": {
       "get": {
-        "tags": ["Identidad Google"],
+        "tags": [
+          "Identidad Google"
+        ],
         "summary": "Iniciar el flujo de autenticación con Google",
-        "parameters": [{ "name": "continuar", "in": "query", "description": "Ruta local de inicio de solicitud académica.", "schema": { "type": "string" } }],
+        "parameters": [
+          {
+            "name": "continuar",
+            "in": "query",
+            "description": "Ruta local de inicio de solicitud académica.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "302": { "description": "Redirige al proveedor Google cuando está configurado." },
-          "503": { "$ref": "#/components/responses/NoDisponible" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "302": {
+            "description": "Redirige al proveedor Google cuando está configurado."
+          },
+          "503": {
+            "$ref": "#/components/responses/NoDisponible"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/auth/google/callback": {
       "get": {
-        "tags": ["Identidad Google"],
+        "tags": [
+          "Identidad Google"
+        ],
         "summary": "Completar el callback de autenticación con Google",
         "parameters": [
-          { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
-          { "name": "code", "in": "query", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "302": { "description": "Redirige a la aplicación después de procesar la autenticación." },
-          "503": { "$ref": "#/components/responses/NoDisponible" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "302": {
+            "description": "Redirige a la aplicación después de procesar la autenticación."
+          },
+          "503": {
+            "$ref": "#/components/responses/NoDisponible"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/solicitudes/opciones": {
       "get": {
-        "tags": ["Solicitudes"],
+        "tags": [
+          "Solicitudes"
+        ],
         "summary": "Consultar trámites académicos habilitados para la matrícula autenticada",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "responses": {
-          "200": { "description": "Devuelve las matrículas del titular con fechas, estado, motivo por matrícula, y la lista de programas con trámites autorizados." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" }
+          "200": {
+            "description": "Devuelve las matrículas del titular con fechas, estado, motivo por matrícula, y la lista de programas con trámites autorizados."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          }
         }
       }
     },
     "/api/solicitudes/opciones-certificacion": {
       "get": {
-        "tags": ["Solicitudes"],
+        "tags": [
+          "Solicitudes"
+        ],
         "summary": "Consultar certificaciones habilitadas para la matrícula autenticada",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "responses": {
-          "200": { "description": "Programa matriculado, certificaciones con requisitos activos o motivo concreto de indisponibilidad.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OpcionesCertificacion" } } } },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Programa matriculado, certificaciones con requisitos activos o motivo concreto de indisponibilidad.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcionesCertificacion"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/solicitudes": {
       "get": {
-        "tags": ["Solicitudes"],
+        "tags": [
+          "Solicitudes"
+        ],
         "summary": "Listar las solicitudes del estudiante autenticado",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "responses": {
-          "200": { "description": "Arreglo de solicitudes pertenecientes a la cuenta autenticada." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Arreglo de solicitudes pertenecientes a la cuenta autenticada."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       },
       "post": {
-        "tags": ["Solicitudes"],
+        "tags": [
+          "Solicitudes"
+        ],
         "summary": "Crear o recuperar un borrador de solicitud",
-        "security": [{ "cookieAuth": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NuevaSolicitud" } } } },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevaSolicitud"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "Solicitud creada o borrador existente." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "409": { "$ref": "#/components/responses/Conflicto" },
-          "422": { "$ref": "#/components/responses/EntidadInvalida" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Solicitud creada o borrador existente."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflicto"
+          },
+          "422": {
+            "$ref": "#/components/responses/EntidadInvalida"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/solicitudes/{id}/presentar": {
       "post": {
-        "tags": ["Solicitudes"],
+        "tags": [
+          "Solicitudes"
+        ],
         "summary": "Presentar una solicitud en borrador",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/IdSolicitud" }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdSolicitud"
+          }
+        ],
         "responses": {
-          "200": { "description": "Solicitud después de la operación." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "409": { "$ref": "#/components/responses/Conflicto" },
-          "422": { "$ref": "#/components/responses/EntidadInvalida" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Solicitud después de la operación."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflicto"
+          },
+          "422": {
+            "$ref": "#/components/responses/EntidadInvalida"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/solicitudes/{id}/documentos/{plantilla}": {
       "put": {
-        "tags": ["Solicitudes"],
-        "summary": "Adjuntar o reemplazar un documento PDF de un requisito",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [
-          { "$ref": "#/components/parameters/IdSolicitud" },
-          { "name": "plantilla", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Identificador de la plantilla del requisito." }
+        "tags": [
+          "Solicitudes"
         ],
-        "requestBody": { "required": true, "content": { "application/pdf": { "schema": { "type": "string", "format": "binary" } } } },
+        "summary": "Adjuntar o reemplazar un documento PDF de un requisito",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdSolicitud"
+          },
+          {
+            "name": "plantilla",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Identificador de la plantilla del requisito."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "Solicitud actualizada con el documento adjunto." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "409": { "$ref": "#/components/responses/Conflicto" },
-          "415": { "description": "El cuerpo no es un PDF válido o supera el límite indicado por el servidor." },
-          "422": { "$ref": "#/components/responses/EntidadInvalida" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Solicitud actualizada con el documento adjunto."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflicto"
+          },
+          "415": {
+            "description": "El cuerpo no es un PDF válido o supera el límite indicado por el servidor."
+          },
+          "422": {
+            "$ref": "#/components/responses/EntidadInvalida"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/solicitudes/{id}/subsanar": {
       "post": {
-        "tags": ["Solicitudes"],
+        "tags": [
+          "Solicitudes"
+        ],
         "summary": "Enviar la subsanación de una solicitud observada",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/IdSolicitud" }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdSolicitud"
+          }
+        ],
         "responses": {
-          "200": { "description": "Solicitud actualizada." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "409": { "$ref": "#/components/responses/Conflicto" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Solicitud actualizada."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflicto"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/solicitudes/{id}/documentos/{documento}": {
       "delete": {
         "summary": "Retirar el adjunto vigente de un borrador propio",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/IdSolicitud" }, { "$ref": "#/components/parameters/DocumentoId" }],
-        "responses": { "200": { "description": "Borrador actualizado." }, "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "409": { "description": "El expediente ya no es un borrador." } }
-      },
-      "get": {
-        "tags": ["Solicitudes"],
-        "summary": "Descargar un documento de una solicitud propia",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
-          { "$ref": "#/components/parameters/IdSolicitud" },
-          { "$ref": "#/components/parameters/DocumentoId" }
+          {
+            "$ref": "#/components/parameters/IdSolicitud"
+          },
+          {
+            "$ref": "#/components/parameters/DocumentoId"
+          }
         ],
         "responses": {
-          "200": { "description": "Archivo PDF descargable.", "content": { "application/pdf": { "schema": { "type": "string", "format": "binary" } } } },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Borrador actualizado."
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "El expediente ya no es un borrador."
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Solicitudes"
+        ],
+        "summary": "Descargar un documento de una solicitud propia",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdSolicitud"
+          },
+          {
+            "$ref": "#/components/parameters/DocumentoId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo PDF descargable.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/revision-grados": {
       "get": {
-        "tags": ["Revisión de grados"],
+        "tags": [
+          "Revisión de grados"
+        ],
         "summary": "Listar expedientes presentados para revisión",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
-          { "name": "pagina", "in": "query", "schema": { "type": "integer", "default": 1 } },
-          { "name": "tipos", "in": "query", "description": "Lista de tipos de trámite separados por coma.", "schema": { "type": "string" } },
-          { "name": "buscar", "in": "query", "schema": { "type": "string" } },
-          { "name": "estado", "in": "query", "schema": { "type": "string", "enum": ["en_revision", "observado", "aprobado", "emitido"] } }
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "tipos",
+            "in": "query",
+            "description": "Lista de tipos de trámite separados por coma.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buscar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en_revision",
+                "observado",
+                "aprobado",
+                "emitido"
+              ]
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Devuelve `datos`, `siguiente` y `puedeAprobar`." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Devuelve `datos`, `siguiente` y `puedeAprobar`."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/revision-grados/reporte": {
       "get": {
-        "tags": ["Revisión de grados"],
+        "tags": [
+          "Revisión de grados"
+        ],
         "summary": "Consultar el reporte agrupado de expedientes",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "responses": {
-          "200": { "description": "Arreglo de totales por tipo de trámite y estado." },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Arreglo de totales por tipo de trámite y estado."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/revision-grados/{id}/documentos/{documento}": {
       "get": {
-        "tags": ["Revisión de grados"],
+        "tags": [
+          "Revisión de grados"
+        ],
         "summary": "Descargar un documento de un expediente presentado",
-        "security": [{ "cookieAuth": [] }],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
-          { "$ref": "#/components/parameters/IdSolicitud" },
-          { "$ref": "#/components/parameters/DocumentoId" }
+          {
+            "$ref": "#/components/parameters/IdSolicitud"
+          },
+          {
+            "$ref": "#/components/parameters/DocumentoId"
+          }
         ],
         "responses": {
-          "200": { "description": "Archivo PDF descargable.", "content": { "application/pdf": { "schema": { "type": "string", "format": "binary" } } } },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Archivo PDF descargable.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/revision-grados/{id}/acciones": {
       "post": {
-        "tags": ["Revisión de grados"],
+        "tags": [
+          "Revisión de grados"
+        ],
         "summary": "Aplicar una acción de revisión a un expediente",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/IdSolicitud" }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccionRevision" } } } },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdSolicitud"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccionRevision"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "Expediente actualizado." },
-          "400": { "$ref": "#/components/responses/SolicitudInvalida" },
-          "401": { "$ref": "#/components/responses/NoAutorizado" },
-          "403": { "$ref": "#/components/responses/Prohibido" },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "409": { "$ref": "#/components/responses/Conflicto" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Expediente actualizado."
+          },
+          "400": {
+            "$ref": "#/components/responses/SolicitudInvalida"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflicto"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/api/administracion/configuracion": {
       "get": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Consultar datos de configuración del sistema",
-        "security": [{ "cookieAuth": [] }],
-        "responses": { "200": { "description": "Devuelve nombre del sistema y valores informativos de sesión y carga." }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devuelve nombre del sistema y valores informativos de sesión y carga."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/administracion/programas": {
       "get": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Listar programas",
-        "security": [{ "cookieAuth": [] }],
-        "responses": { "200": { "description": "Arreglo de programas." }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Arreglo de programas."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       },
       "post": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Crear un programa",
-        "security": [{ "cookieAuth": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NuevoPrograma" } } } },
-        "responses": { "201": { "description": "Programa creado." }, "400": { "$ref": "#/components/responses/SolicitudInvalida" }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevoPrograma"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Programa creado."
+          },
+          "400": {
+            "$ref": "#/components/responses/SolicitudInvalida"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/administracion/estudiantes": {
       "get": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Listar estudiantes por página",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/Pagina" }],
-        "responses": { "200": { "description": "Devuelve `datos` y `siguiente`." }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devuelve `datos` y `siguiente`."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/administracion/usuarios": {
       "get": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Listar usuarios por página",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/Pagina" }],
-        "responses": { "200": { "description": "Devuelve `datos` y `siguiente`." }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devuelve `datos` y `siguiente`."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       },
       "post": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Crear un usuario",
-        "security": [{ "cookieAuth": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NuevoUsuario" } } } },
-        "responses": { "201": { "description": "Usuario creado sin exponer el hash de contraseña." }, "400": { "$ref": "#/components/responses/SolicitudInvalida" }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "409": { "$ref": "#/components/responses/Conflicto" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevoUsuario"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuario creado sin exponer el hash de contraseña."
+          },
+          "400": {
+            "$ref": "#/components/responses/SolicitudInvalida"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflicto"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/administracion/requisitos": {
       "get": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Listar requisitos",
-        "security": [{ "cookieAuth": [] }],
-        "responses": { "200": { "description": "Arreglo de requisitos." }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Arreglo de requisitos."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       },
       "post": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Crear un requisito",
-        "security": [{ "cookieAuth": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NuevoRequisito" } } } },
-        "responses": { "201": { "description": "Identificador del requisito creado." }, "400": { "$ref": "#/components/responses/SolicitudInvalida" }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "409": { "$ref": "#/components/responses/Conflicto" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevoRequisito"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Identificador del requisito creado."
+          },
+          "400": {
+            "$ref": "#/components/responses/SolicitudInvalida"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflicto"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/administracion/auditoria": {
       "get": {
-        "tags": ["Administración"],
+        "tags": [
+          "Administración"
+        ],
         "summary": "Consultar eventos de auditoría por página",
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/Pagina" }],
-        "responses": { "200": { "description": "Devuelve `datos` y `siguiente`." }, "401": { "$ref": "#/components/responses/NoAutorizado" }, "403": { "$ref": "#/components/responses/Prohibido" }, "default": { "$ref": "#/components/responses/Error" } }
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devuelve `datos` y `siguiente`."
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/documentos/verificar-qr/{codigo}": {
       "get": {
-        "tags": ["Verificación de documentos"],
+        "tags": [
+          "Verificación de documentos"
+        ],
         "summary": "Verificar un documento emitido mediante su código",
         "parameters": [
-          { "name": "codigo", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "tipo", "in": "query", "required": false, "schema": { "type": "string", "enum": ["grado_maestro", "grado_doctor", "titulo_segunda_especialidad", "certificado_diplomado", "certificacion_modulos"] } }
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "grado_maestro",
+                "grado_doctor",
+                "titulo_segunda_especialidad",
+                "certificado_diplomado",
+                "certificacion_modulos"
+              ]
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Datos públicos del documento emitido verificado." },
-          "400": { "$ref": "#/components/responses/SolicitudInvalida" },
-          "404": { "$ref": "#/components/responses/NoEncontrado" },
-          "default": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Datos públicos del documento emitido verificado."
+          },
+          "400": {
+            "$ref": "#/components/responses/SolicitudInvalida"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
     "/metrics": {
       "get": {
-        "tags": ["Servicio"],
+        "tags": [
+          "Servicio"
+        ],
         "summary": "Métricas de la API en formato de exposición de Prometheus",
         "description": "Operación de servicio: latencia por ruta, peticiones por estado y métricas del proceso Node.js. No contiene datos personales ni secretos.",
         "responses": {
-          "200": { "description": "Métricas en formato de texto de Prometheus.", "content": { "text/plain": { "schema": { "type": "string" } } } },
-          "500": { "description": "No se pudieron generar las métricas." }
+          "200": {
+            "description": "Métricas en formato de texto de Prometheus.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "No se pudieron generar las métricas."
+          }
+        }
+      }
+    },
+    "/api/pagos/medios": {
+      "get": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Consultar modalidades institucionales",
+        "responses": {
+          "200": {
+            "description": "Operación completada"
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        }
+      }
+    },
+    "/api/pagos/medios/{modalidad}/qr": {
+      "get": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Descargar QR institucional",
+        "responses": {
+          "200": {
+            "description": "Operación completada"
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        }
+      }
+    },
+    "/api/pagos/configuracion-medios": {
+      "get": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Consultar configuración de medios",
+        "responses": {
+          "200": {
+            "description": "Operación completada"
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        }
+      }
+    },
+    "/api/pagos/configuracion-medios/{modalidad}": {
+      "put": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Actualizar configuración institucional",
+        "responses": {
+          "200": {
+            "description": "Guardada"
+          },
+          "403": {
+            "description": "Solo administrador"
+          },
+          "422": {
+            "description": "Datos oficiales incompletos"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracionMedioPago"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pagos/configuracion-medios/{modalidad}/qr": {
+      "put": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Cargar QR institucional",
+        "responses": {
+          "200": {
+            "description": "QR guardado"
+          },
+          "403": {
+            "description": "Solo administrador"
+          },
+          "415": {
+            "description": "Formato inválido"
+          }
+        }
+      }
+    },
+    "/api/solicitudes/{solicitudId}/pagos": {
+      "get": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Listar pagos de la solicitud",
+        "responses": {
+          "200": {
+            "description": "Operación completada"
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "parameters": [
+          {
+            "name": "solicitudId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Crear intento de pago",
+        "responses": {
+          "201": {
+            "description": "Pago creado"
+          },
+          "403": {
+            "description": "Solo titular"
+          },
+          "409": {
+            "description": "Intento vigente"
+          },
+          "422": {
+            "description": "Monto no configurado"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "Cuerpo vac?o; el monto procede de la configuraci?n institucional del tr?mite."
+        },
+        "parameters": [
+          {
+            "name": "solicitudId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/pagos/{pagoId}/operacion": {
+      "patch": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Registrar operación de pago",
+        "responses": {
+          "200": {
+            "description": "Operación registrada"
+          },
+          "403": {
+            "description": "Solo titular"
+          },
+          "409": {
+            "description": "Duplicada o pago bloqueado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperacionPago"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/pagos/{pagoId}/comprobante": {
+      "get": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Descargar comprobante privado",
+        "responses": {
+          "200": {
+            "description": "Operación completada"
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Cargar comprobante PDF JPG o PNG",
+        "responses": {
+          "200": {
+            "description": "Comprobante guardado"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "413": {
+            "description": "Archivo demasiado grande"
+          },
+          "415": {
+            "description": "Contenido inválido"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Binario; m?ximo 10 MiB, validado por firma y contenido.",
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/tesoreria/pagos": {
+      "get": {
+        "tags": [
+          "Tesorería"
+        ],
+        "summary": "Buscar y filtrar pagos",
+        "responses": {
+          "200": {
+            "description": "Página de pagos"
+          },
+          "403": {
+            "description": "Rol Tesorería requerido"
+          }
+        }
+      }
+    },
+    "/api/tesoreria/pagos/{id}": {
+      "get": {
+        "tags": [
+          "Tesorería"
+        ],
+        "summary": "Consultar pago e historial",
+        "responses": {
+          "200": {
+            "description": "Operación completada"
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        }
+      }
+    },
+    "/api/tesoreria/pagos/{id}/estado": {
+      "patch": {
+        "tags": [
+          "Tesorería"
+        ],
+        "summary": "Registrar decisión de Tesorería",
+        "responses": {
+          "200": {
+            "description": "Estado actualizado"
+          },
+          "403": {
+            "description": "Rol o titularidad inválida"
+          },
+          "409": {
+            "description": "Transición inválida"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransicionPago"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tesoreria/pagos/reporte": {
+      "get": {
+        "tags": [
+          "Tesorería"
+        ],
+        "summary": "Consultar recaudación",
+        "parameters": [
+          { "name": "desde", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Inicio inclusivo del periodo." },
+          { "name": "hasta", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Fin inclusivo del periodo." },
+          { "name": "estado", "in": "query", "schema": { "$ref": "#/components/schemas/EstadoPago" } },
+          { "name": "modalidad", "in": "query", "schema": { "$ref": "#/components/schemas/ModalidadPago" } },
+          { "name": "pagina", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limite", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen paginado de conteos y montos por estado y modalidad; periodo inclusivo.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReportePagos" } } }
+          },
+          "403": {
+            "description": "Rol Tesorería requerido"
+          },
+          "400": {
+            "description": "Periodo, filtro o paginación no válidos"
+          }
+        }
+      }
+    },
+    "/api/solicitudes/{solicitudId}/pagos/configuracion": {
+      "get": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Consultar si el tr?mite requiere pago y su monto oficial",
+        "parameters": [
+          {
+            "name": "solicitudId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Requisito de pago y monto oficial; monto null si no requiere pago"
+          },
+          "401": {
+            "description": "Sesi?n requerida"
+          },
+          "404": {
+            "description": "Solicitud no visible para el titular"
+          }
         }
       }
     }
   },
   "components": {
     "securitySchemes": {
-      "cookieAuth": { "type": "apiKey", "in": "cookie", "name": "sigep_sesion", "description": "Cookie HTTP-only emitida por `POST /api/auth/login` o el callback de Google." }
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sigep_sesion",
+        "description": "Cookie HTTP-only emitida por `POST /api/auth/login` o el callback de Google."
+      }
     },
     "parameters": {
-      "Tramite": { "name": "tramite", "in": "path", "required": true, "schema": { "type": "string", "enum": ["grado_maestro", "grado_doctor", "titulo_segunda_especialidad", "certificado_diplomado", "certificacion_modulos"] } },
-      "ProgramaId": { "name": "programaId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } },
-      "IdSolicitud": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
-      "DocumentoId": { "name": "documento", "in": "path", "required": true, "schema": { "type": "integer" } },
-      "Pagina": { "name": "pagina", "in": "query", "required": false, "schema": { "type": "integer", "default": 1 } }
+      "Tramite": {
+        "name": "tramite",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "grado_maestro",
+            "grado_doctor",
+            "titulo_segunda_especialidad",
+            "certificado_diplomado",
+            "certificacion_modulos"
+          ]
+        }
+      },
+      "ProgramaId": {
+        "name": "programaId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "IdSolicitud": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "DocumentoId": {
+        "name": "documento",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "Pagina": {
+        "name": "pagina",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "default": 1
+        }
+      }
     },
     "schemas": {
       "Error": {
         "type": "object",
-        "properties": { "error": { "type": "string" } },
-        "required": ["error"]
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
       },
       "LoginRequest": {
         "type": "object",
-        "required": ["password"],
+        "required": [
+          "password"
+        ],
         "properties": {
-          "dni": { "type": "string", "description": "DNI de 8 dígitos; se usa como identificador cuando es válido." },
-          "email": { "type": "string", "format": "email", "description": "Correo registrado, usado como identificador cuando el DNI no es válido." },
-          "password": { "type": "string", "format": "password" }
+          "dni": {
+            "type": "string",
+            "description": "DNI de 8 dígitos; se usa como identificador cuando es válido."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Correo registrado, usado como identificador cuando el DNI no es válido."
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
         }
       },
       "NuevaSolicitud": {
         "type": "object",
-        "required": ["tipoTramite"],
+        "required": [
+          "tipoTramite"
+        ],
         "properties": {
-          "tipoTramite": { "type": "string", "enum": ["grado_maestro", "grado_doctor", "titulo_segunda_especialidad", "certificado_diplomado", "certificacion_modulos"] },
-          "programaId": { "type": "integer", "minimum": 1, "description": "Programa de una matrícula del titular. Requerido cuando hay varias matrículas compatibles con el tipo de trámite." }
+          "tipoTramite": {
+            "type": "string",
+            "enum": [
+              "grado_maestro",
+              "grado_doctor",
+              "titulo_segunda_especialidad",
+              "certificado_diplomado",
+              "certificacion_modulos"
+            ]
+          },
+          "programaId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Programa de una matrícula del titular. Requerido cuando hay varias matrículas compatibles con el tipo de trámite."
+          }
         }
       },
       "OpcionesCertificacion": {
         "type": "object",
-        "required": ["programas", "programaRegistrado", "motivo"],
+        "required": [
+          "programas",
+          "programaRegistrado",
+          "motivo"
+        ],
         "properties": {
-          "programas": { "type": "array", "items": { "type": "object", "required": ["id", "nombre", "tipo", "activo", "certificaciones"], "properties": {
-            "id": { "type": "integer" }, "nombre": { "type": "string" }, "tipo": { "type": "string", "enum": ["diplomado", "certificacion_modulos"] }, "activo": { "type": "boolean" },
-            "certificaciones": { "type": "array", "items": { "type": "object", "required": ["clave", "nombre", "tipoTramite", "requisitos"], "properties": {
-              "clave": { "type": "string", "enum": ["diplomados", "modulos"] }, "nombre": { "type": "string" }, "tipoTramite": { "type": "string", "enum": ["certificado_diplomado", "certificacion_modulos"] }, "requisitos": { "type": "array", "items": { "type": "object" } }
-            } } }
-          } } },
-          "programaRegistrado": { "type": ["object", "null"] },
-          "motivo": { "type": ["string", "null"], "enum": ["sin_matricula", "programa_inactivo", "tipo_no_certificable", "sin_requisitos_activos", null] }
+          "programas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nombre",
+                "tipo",
+                "activo",
+                "certificaciones"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "nombre": {
+                  "type": "string"
+                },
+                "tipo": {
+                  "type": "string",
+                  "enum": [
+                    "diplomado",
+                    "certificacion_modulos"
+                  ]
+                },
+                "activo": {
+                  "type": "boolean"
+                },
+                "certificaciones": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "clave",
+                      "nombre",
+                      "tipoTramite",
+                      "requisitos"
+                    ],
+                    "properties": {
+                      "clave": {
+                        "type": "string",
+                        "enum": [
+                          "diplomados",
+                          "modulos"
+                        ]
+                      },
+                      "nombre": {
+                        "type": "string"
+                      },
+                      "tipoTramite": {
+                        "type": "string",
+                        "enum": [
+                          "certificado_diplomado",
+                          "certificacion_modulos"
+                        ]
+                      },
+                      "requisitos": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "programaRegistrado": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "motivo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "sin_matricula",
+              "programa_inactivo",
+              "tipo_no_certificable",
+              "sin_requisitos_activos",
+              null
+            ]
+          }
         }
       },
       "NuevoPrograma": {
         "type": "object",
-        "required": ["nombre", "facultad", "tipo"],
-        "properties": { "nombre": { "type": "string" }, "facultad": { "type": "string" }, "tipo": { "type": "string", "enum": ["maestria", "doctorado", "segunda_especialidad", "diplomado", "certificacion_modulos"] } }
+        "required": [
+          "nombre",
+          "facultad",
+          "tipo"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "facultad": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "maestria",
+              "doctorado",
+              "segunda_especialidad",
+              "diplomado",
+              "certificacion_modulos"
+            ]
+          }
+        }
       },
       "NuevoUsuario": {
         "type": "object",
-        "required": ["nombres", "apellidos", "dni", "email", "rol", "password"],
+        "required": [
+          "nombres",
+          "apellidos",
+          "dni",
+          "email",
+          "rol",
+          "password"
+        ],
         "properties": {
-          "nombres": { "type": "string" },
-          "apellidos": { "type": "string" },
-          "dni": { "type": "string" },
-          "email": { "type": "string", "format": "email" },
-          "rol": { "type": "string", "enum": ["estudiante", "operador", "administrador"] },
-          "password": { "type": "string", "format": "password" },
-          "codigoUniv": { "type": "string", "description": "Requerido para cuentas de estudiante." },
-          "programaId": { "type": "integer", "description": "Requerido para cuentas de estudiante." }
+          "nombres": {
+            "type": "string"
+          },
+          "apellidos": {
+            "type": "string"
+          },
+          "dni": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "rol": {
+            "type": "string",
+            "enum": [
+              "estudiante",
+              "operador",
+              "administrador",
+              "tesoreria"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          },
+          "codigoUniv": {
+            "type": "string",
+            "description": "Requerido para cuentas de estudiante."
+          },
+          "programaId": {
+            "type": "integer",
+            "description": "Requerido para cuentas de estudiante."
+          }
         }
       },
       "NuevoRequisito": {
         "type": "object",
-        "required": ["programaId", "codigo", "nombre", "descripcion", "tipo", "versionNorm"],
+        "required": [
+          "programaId",
+          "codigo",
+          "nombre",
+          "descripcion",
+          "tipo",
+          "versionNorm"
+        ],
         "properties": {
-          "programaId": { "type": "integer" },
-          "codigo": { "type": "string" },
-          "nombre": { "type": "string" },
-          "descripcion": { "type": "string" },
-          "tipo": { "type": "string", "enum": ["academico", "documental", "pago", "idioma", "otro"] },
-          "versionNorm": { "type": "string" }
+          "programaId": {
+            "type": "integer"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "academico",
+              "documental",
+              "pago",
+              "idioma",
+              "otro"
+            ]
+          },
+          "versionNorm": {
+            "type": "string"
+          }
         }
       },
       "AccionRevision": {
         "type": "object",
-        "required": ["accion"],
+        "required": [
+          "accion"
+        ],
         "properties": {
-          "accion": { "type": "string", "enum": ["revisar", "observar", "validar", "finalizar_validacion", "remitir", "aprobar", "rechazar", "preparar_emision", "emitir", "anular"] },
-          "requisitoId": { "type": "integer" },
-          "comentario": { "type": "string" }
+          "accion": {
+            "type": "string",
+            "enum": [
+              "revisar",
+              "observar",
+              "validar",
+              "finalizar_validacion",
+              "remitir",
+              "aprobar",
+              "rechazar",
+              "preparar_emision",
+              "emitir",
+              "anular"
+            ]
+          },
+          "requisitoId": {
+            "type": "integer"
+          },
+          "comentario": {
+            "type": "string"
+          }
+        }
+      },
+      "Pago": {
+        "type": "object",
+        "required": [
+          "id",
+          "solicitudId",
+          "monto",
+          "estado"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "solicitudId": {
+            "type": "integer"
+          },
+          "monto": {
+            "type": "string",
+            "example": "150.00"
+          },
+          "modalidad": {
+            "type": "string",
+            "enum": [
+              "yape",
+              "plin",
+              "transferencia_bancaria",
+              "caja_unsch"
+            ],
+            "nullable": true
+          },
+          "numeroOperacion": {
+            "type": "string",
+            "nullable": true
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente_pago",
+              "pendiente_validacion",
+              "en_revision",
+              "aprobado",
+              "observado",
+              "rechazado",
+              "anulado",
+              "reembolsado"
+            ]
+          },
+          "comprobanteNombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "comprobanteMimeType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ]
+          },
+          "comprobanteBytes": {
+            "type": "integer",
+            "nullable": true,
+            "maximum": 10485760
+          },
+          "creadoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MedioPago": {
+        "type": "object",
+        "properties": {
+          "modalidad": {
+            "type": "string"
+          },
+          "disponible": {
+            "type": "boolean"
+          },
+          "mensaje": {
+            "type": "string"
+          }
+        }
+      },
+      "ModalidadPago": {
+        "type": "string",
+        "enum": [
+          "yape",
+          "plin",
+          "transferencia_bancaria",
+          "caja_unsch"
+        ]
+      },
+      "EstadoPago": {
+        "type": "string",
+        "enum": [
+          "pendiente_pago",
+          "pendiente_validacion",
+          "en_revision",
+          "aprobado",
+          "observado",
+          "rechazado",
+          "anulado",
+          "reembolsado"
+        ]
+      },
+      "OperacionPago": {
+        "type": "object",
+        "required": [
+          "modalidad",
+          "numeroOperacion"
+        ],
+        "properties": {
+          "modalidad": {
+            "$ref": "#/components/schemas/ModalidadPago"
+          },
+          "numeroOperacion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "TransicionPago": {
+        "type": "object",
+        "required": [
+          "estado"
+        ],
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "en_revision",
+              "aprobado",
+              "observado",
+              "rechazado",
+              "anulado",
+              "reembolsado"
+            ]
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "ConfiguracionMedioPago": {
+        "type": "object",
+        "required": [
+          "habilitado"
+        ],
+        "properties": {
+          "titular": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "telefono": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 32
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "banco": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "numeroCuenta": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "cci": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40
+          },
+          "instrucciones": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "habilitado": {
+            "type": "boolean"
+          }
         }
       }
     },
+    "ReportePagos": {
+      "type": "object",
+      "required": ["datos", "pagina", "limite", "total"],
+      "properties": {
+        "datos": { "type": "array", "items": { "type": "object", "required": ["estado", "modalidad", "cantidad", "montoRecaudado"], "properties": { "estado": { "$ref": "#/components/schemas/EstadoPago" }, "modalidad": { "$ref": "#/components/schemas/ModalidadPago" }, "cantidad": { "type": "integer", "minimum": 0 }, "montoRecaudado": { "type": "string", "pattern": "^\\d+(\\.\\d{1,2})?$" } } } },
+        "pagina": { "type": "integer", "minimum": 1 },
+        "limite": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "total": { "type": "integer", "minimum": 0, "description": "Cantidad total de grupos que coinciden." }
+      }
+    },
     "responses": {
-      "Error": { "description": "Error no detallado específicamente por el handler.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "SolicitudInvalida": { "description": "Los datos de la solicitud no son válidos.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "NoAutorizado": { "description": "La sesión falta, no es válida o no está habilitada.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "Prohibido": { "description": "La cuenta no tiene acceso a esta operación.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "NoEncontrado": { "description": "No se encontró el recurso solicitado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "Conflicto": { "description": "La operación no es válida para el estado actual o el recurso ya existe.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "EntidadInvalida": { "description": "El contenido es válido sintácticamente, pero no puede procesarse en el estado o contexto actual.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "NoDisponible": { "description": "El servicio requerido no está configurado o disponible.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+      "Error": {
+        "description": "Error no detallado específicamente por el handler.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "SolicitudInvalida": {
+        "description": "Los datos de la solicitud no son válidos.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NoAutorizado": {
+        "description": "La sesión falta, no es válida o no está habilitada.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Prohibido": {
+        "description": "La cuenta no tiene acceso a esta operación.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NoEncontrado": {
+        "description": "No se encontró el recurso solicitado.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflicto": {
+        "description": "La operación no es válida para el estado actual o el recurso ya existe.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "EntidadInvalida": {
+        "description": "El contenido es válido sintácticamente, pero no puede procesarse en el estado o contexto actual.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NoDisponible": {
+        "description": "El servicio requerido no está configurado o disponible.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
     }
   }
 }

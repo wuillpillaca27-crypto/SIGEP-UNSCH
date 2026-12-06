@@ -73,3 +73,6 @@ Capas separadas, cach√© y Swagger aparecen en antecedentes/propuestas del proyec
 - Configuraci√≥n, proveedor y despliegue de esquema: `server/prisma.config.ts`, `server/scripts/inicializar-base.js`, `server/prisma/migrations/` y `specs/011-migrar-postgresql/`.
 - Cliente: p√°ginas y componentes bajo `client/app/`.
 - Legado: `docs/legacy/openspec/requirements.md`, `api-contracts.md`, `data-models.md`.
+
+## Spec 036 ó Requisitos funcionales
+Los tr·mites con monto institucional requieren registrar pago y comprobante antes de presentarse. TesorerÌa revisa pagos, observa, aprueba, rechaza o registra anulaciÛn/reembolso; los cambios quedan auditados y notificados. Administrador configura los medios institucionales. Los tr·mites sin monto conservan su flujo.

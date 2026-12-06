@@ -517,3 +517,14 @@ Cada especificación nueva debe actualizar esta guía: revisar qué secciones af
 
 
 
+
+
+## 18. Medios de pago (spec 036)
+
+El m?dulo permite al estudiante registrar en SIGEP un pago previo a presentar solicitudes con monto configurado. El servidor toma el importe de `ConfiguracionTramite.monto`; no acepta un importe del cliente. Tesorer?a busca, revisa y decide sobre los pagos, y no puede validar una solicitud propia. Una aprobaci?n habilita la presentaci?n; un pago observado se corrige y reenv?a como el mismo intento, y uno rechazado requiere crear otro. Los tr?mites sin monto conservan el flujo vigente.
+
+Los comprobantes PDF, JPG y PNG se validan por su contenido y se limitan a 10 MB. Se guardan en el almacenamiento privado existente y solo los descarga el titular o Tesorer?a (excepto pagos propios). Cada creaci?n, env?o y transici?n registra historial, notificaci?n y auditor?a en transacci?n. La configuraci?n institucional la modifica ?nicamente administraci?n. Los datos de medios sin configuraci?n se muestran como ?no disponible?.
+
+La UNSCH debe proporcionar los datos oficiales antes de habilitar medios: n?meros de Yape y Plin, cuentas bancarias, CCI, titulares, QR institucionales e instrucciones de caja. No se integran ni simulan Yape, Plin o bancos; la confirmaci?n ocurre exclusivamente por validaci?n de Tesorer?a.
+
+Evidencia de esta continuaci?n: `npx prisma generate` termin? correctamente; `npm test -- --runInBand` pas? en servidor (30 suites, 208 pruebas aprobadas y 1 omitida) y cliente (27 suites, 108 pruebas aprobadas); `node tests/postman/generar-coleccion.js --check` pas? con 23 solicitudes. Newman y humo no pudieron iniciar porque el entorno deneg? acceso al socket de Docker. `npm run lint` conserva cinco errores en archivos base ajenos al m?dulo (`LayoutPublico.tsx`, `hooks/useFetch.ts`, `app/page.tsx`, `jest.config.js` y `jest.setup.ts`); no report? errores en los archivos del m?dulo tras el ajuste. `npm run build` no pudo descargar Inter y Source Serif desde Google Fonts por falta de conexi?n. El flujo positivo Newman registrar?observar?reenviar?aprobar sigue pendiente de una fixture de pago aprobada y no se inventan datos institucionales para crearla.
