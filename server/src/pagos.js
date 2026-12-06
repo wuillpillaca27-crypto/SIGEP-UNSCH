@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const { randomUUID } = require("node:crypto");
 const { mkdir, readFile, writeFile } = require("node:fs/promises");
 const { resolve, basename } = require("node:path");
@@ -73,6 +73,7 @@ function registrarPagos(app, prisma, autenticar, directorio) {
   });
   router.post("/solicitudes/:solicitudId/pagos", async (req,res) => {
     if (req.usuario.rol !== "estudiante") return res.sendStatus(403);
+    if (req.body && Object.keys(req.body).length) return res.status(422).json({ error: "El monto y demás campos del pago los determina el servidor" });
     const id = Number(req.params.solicitudId); const sol = await prisma.solicitud.findFirst({ where: { id, usuarioId: req.usuario.id, estado: "borrador" }, include: { programa: { include: { configuracionTramite: true } } } });
     const monto = sol?.programa.configuracionTramite?.monto;
     if (!sol) return res.sendStatus(404); if (!monto || Number(monto) <= 0) return res.status(422).json({ error: "El trámite no tiene un monto oficial configurado" });
@@ -100,7 +101,31 @@ function registrarPagos(app, prisma, autenticar, directorio) {
   router.get("/pagos/:pagoId/comprobante", async(req,res)=>{ const id=Number(req.params.pagoId); const p=await prisma.pago.findUnique({where:{id},include:{solicitud:true}}); if(!p || !(p.solicitud.usuarioId===req.usuario.id || (req.usuario.rol==="tesoreria" && p.solicitud.usuarioId!==req.usuario.id))) return res.sendStatus(404); if(!p.comprobanteRuta) return res.sendStatus(404); const buf=await readFile(resolve(directorio,basename(p.comprobanteRuta))); res.set({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Type":p.comprobanteMimeType,"Content-Disposition":`inline; filename="${encodeURIComponent(p.comprobanteNombre||"comprobante")}"`}); return res.send(buf); });
   const tesoreria=express.Router(); tesoreria.use((req,res,next)=>req.usuario.rol==="tesoreria"?next():res.sendStatus(403)); app.use("/api/tesoreria/pagos",tesoreria);
   tesoreria.get("/", async(req,res)=>{ const pagina=Math.max(1,Number(req.query.pagina)||1), limite=Math.min(100,Math.max(1,Number(req.query.limite)||25)), buscar=String(req.query.buscar||"").trim(); const desde=Number.isFinite(Date.parse(String(req.query.desde||"")))?new Date(String(req.query.desde)):undefined, hasta=Number.isFinite(Date.parse(String(req.query.hasta||"")))?new Date(String(req.query.hasta)):undefined; const where={...(req.query.estado&&estados.includes(req.query.estado)?{estado:req.query.estado}:{}),...(req.query.modalidad&&modalidades.includes(req.query.modalidad)?{modalidad:req.query.modalidad}:{}),...((desde||hasta)?{creadoEn:{...(desde?{gte:desde}:{}),...(hasta?{lte:hasta}:{})}}:{}),...(buscar?{OR:[{numeroOperacion:{contains:buscar,mode:"insensitive"}},{solicitud:{codigo:{contains:buscar,mode:"insensitive"}}},{solicitud:{programa:{nombre:{contains:buscar,mode:"insensitive"}}}},{solicitud:{usuario:{dni:{contains:buscar}}}},{solicitud:{usuario:{nombres:{contains:buscar,mode:"insensitive"}}}},{solicitud:{usuario:{apellidos:{contains:buscar,mode:"insensitive"}}}}]}:{})}; const [datos,total]=await Promise.all([prisma.pago.findMany({where,skip:(pagina-1)*limite,take:limite,orderBy:{creadoEn:"desc"},select:{...seguroPago,solicitud:{select:{codigo:true,tipoTramite:true,usuario:{select:{dni:true,nombres:true,apellidos:true}}}}}}),prisma.pago.count({where})]); return res.json({datos,pagina,limite,total}); });
-  tesoreria.get("/reporte",async(req,res)=>{ const desde=Number.isFinite(Date.parse(String(req.query.desde||"")))?new Date(String(req.query.desde)):undefined, hasta=Number.isFinite(Date.parse(String(req.query.hasta||"")))?new Date(String(req.query.hasta)):undefined; const rows=await prisma.pago.groupBy({by:["estado","modalidad"],where:{...(req.query.estado&&estados.includes(req.query.estado)?{estado:req.query.estado}:{}),...((desde||hasta)?{creadoEn:{...(desde?{gte:desde}:{}),...(hasta?{lte:hasta}:{})}}:{})},_count:{_all:true},_sum:{monto:true}}); return res.json(rows.map(x=>({...x,monto:String(x._sum.monto||0)}))); });
+  tesoreria.get("/reporte", async (req, res) => {
+    const pagina = Number(req.query.pagina ?? 1), limite = Number(req.query.limite ?? 25);
+    if (!Number.isInteger(pagina) || pagina < 1 || !Number.isInteger(limite) || limite < 1 || limite > 100) return res.status(400).json({ error: "Paginación inválida" });
+    const fecha = (valor, fin) => {
+      if (valor === undefined || valor === "") return undefined;
+      if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
+      const d = new Date(`${valor}T${fin ? "23:59:59.999" : "00:00:00.000"}Z`);
+      return Number.isNaN(d.valueOf()) || d.toISOString().slice(0, 10) !== valor ? null : d;
+    };
+    const desde = fecha(req.query.desde, false), hasta = fecha(req.query.hasta, true);
+    if (desde === null || hasta === null || (desde && hasta && desde > hasta)) return res.status(400).json({ error: "Periodo inválido" });
+    if (req.query.estado && !estados.includes(req.query.estado)) return res.status(400).json({ error: "Estado inválido" });
+    if (req.query.modalidad && !modalidades.includes(req.query.modalidad)) return res.status(400).json({ error: "Modalidad inválida" });
+    const where = {
+      ...(req.query.estado ? { estado: req.query.estado } : {}),
+      ...(req.query.modalidad ? { modalidad: req.query.modalidad } : {}),
+      ...((desde || hasta) ? { creadoEn: { ...(desde ? { gte: desde } : {}), ...(hasta ? { lte: hasta } : {}) } } : {}),
+    };
+    const by = ["estado", "modalidad"];
+    const [grupos, todos] = await Promise.all([
+      prisma.pago.groupBy({ by, where, orderBy: [{ estado: "asc" }, { modalidad: "asc" }], skip: (pagina - 1) * limite, take: limite, _count: { _all: true }, _sum: { monto: true } }),
+      prisma.pago.groupBy({ by, where }),
+    ]);
+    return res.json({ datos: grupos.map((x) => ({ estado: x.estado, modalidad: x.modalidad, cantidad: x._count._all, montoRecaudado: x.estado === "aprobado" ? String(x._sum.monto || 0) : "0" })), pagina, limite, total: todos.length });
+  });
   tesoreria.get("/:id",async(req,res)=>{ const p=await prisma.pago.findUnique({where:{id:Number(req.params.id)},include:{solicitud:{include:{usuario:{select:{dni:true,nombres:true,apellidos:true}},programa:{select:{nombre:true}}}},historial:{include:{responsable:{select:{nombres:true,apellidos:true,rol:true}}},orderBy:{creadoEn:"asc"}}}}); if(!p||p.solicitud.usuarioId===req.usuario.id)return res.sendStatus(404); return res.json({...p,comprobanteRuta:undefined}); });
   tesoreria.patch("/:id/estado",async(req,res)=>{ const {estado,motivo}=req.body||{}; if(!["en_revision","aprobado","observado","rechazado","anulado","reembolsado"].includes(estado)||(( ["observado","rechazado","anulado","reembolsado"].includes(estado))&&(!motivo||typeof motivo!=="string"||motivo.trim().length>2000)))return res.sendStatus(400); const resultado=await prisma.$transaction(async(db)=>{ const p=await db.pago.findUnique({where:{id:Number(req.params.id)},include:{solicitud:true}}); if(!p||p.solicitud.usuarioId===req.usuario.id)return null; const permitidas={pendiente_validacion:["en_revision"],en_revision:["aprobado","observado","rechazado","anulado"],pendiente_pago:["anulado"],aprobado:["reembolsado"]}; if(!permitidas[p.estado]?.includes(estado))return {error:"Transición inválida"}; if(estado==="aprobado"){const other=await db.pago.findFirst({where:{solicitudId:p.solicitudId,estado:"aprobado",NOT:{id:p.id}},select:{id:true}});if(other)return {error:"La solicitud ya tiene un pago aprobado"};} const u=await db.pago.update({where:{id:p.id},data:{estado}}); const event={...u,solicitud:p.solicitud}; await crearEvento(db,event,req.usuario.id,p.estado,estado,motivo?.trim()||null,`pago_${estado}`); return u; }); if(!resultado)return res.sendStatus(404); if(resultado.error)return res.status(409).json({error:resultado.error}); return res.json(resultado); });
 }

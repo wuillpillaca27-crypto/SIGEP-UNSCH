@@ -1353,6 +1353,16 @@
           "422": {
             "description": "Datos oficiales incompletos"
           }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracionMedioPago"
+              }
+            }
+          }
         }
       }
     },
@@ -1394,7 +1404,18 @@
           "404": {
             "description": "No encontrado"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "solicitudId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -1414,7 +1435,22 @@
           "422": {
             "description": "Monto no configurado"
           }
-        }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "Cuerpo vac?o; el monto procede de la configuraci?n institucional del tr?mite."
+        },
+        "parameters": [
+          {
+            "name": "solicitudId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     },
     "/api/pagos/{pagoId}/operacion": {
@@ -1433,7 +1469,28 @@
           "409": {
             "description": "Duplicada o pago bloqueado"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperacionPago"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     },
     "/api/pagos/{pagoId}/comprobante": {
@@ -1455,7 +1512,18 @@
           "404": {
             "description": "No encontrado"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "pagoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -1475,7 +1543,42 @@
           "415": {
             "description": "Contenido inválido"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Binario; m?ximo 10 MiB, validado por firma y contenido.",
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     },
     "/api/tesoreria/pagos": {
@@ -1532,6 +1635,16 @@
           "409": {
             "description": "Transición inválida"
           }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransicionPago"
+              }
+            }
+          }
         }
       }
     },
@@ -1541,12 +1654,53 @@
           "Tesorería"
         ],
         "summary": "Consultar recaudación",
+        "parameters": [
+          { "name": "desde", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Inicio inclusivo del periodo." },
+          { "name": "hasta", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Fin inclusivo del periodo." },
+          { "name": "estado", "in": "query", "schema": { "$ref": "#/components/schemas/EstadoPago" } },
+          { "name": "modalidad", "in": "query", "schema": { "$ref": "#/components/schemas/ModalidadPago" } },
+          { "name": "pagina", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limite", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+        ],
         "responses": {
           "200": {
-            "description": "Resumen agregado"
+            "description": "Resumen paginado de conteos y montos por estado y modalidad; periodo inclusivo.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReportePagos" } } }
           },
           "403": {
             "description": "Rol Tesorería requerido"
+          },
+          "400": {
+            "description": "Periodo, filtro o paginación no válidos"
+          }
+        }
+      }
+    },
+    "/api/solicitudes/{solicitudId}/pagos/configuracion": {
+      "get": {
+        "tags": [
+          "Medios de pago"
+        ],
+        "summary": "Consultar si el tr?mite requiere pago y su monto oficial",
+        "parameters": [
+          {
+            "name": "solicitudId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Requisito de pago y monto oficial; monto null si no requiere pago"
+          },
+          "401": {
+            "description": "Sesi?n requerida"
+          },
+          "404": {
+            "description": "Solicitud no visible para el titular"
           }
         }
       }
@@ -1820,7 +1974,8 @@
             "enum": [
               "estudiante",
               "operador",
-              "administrador"
+              "administrador",
+              "tesoreria"
             ]
           },
           "password": {
@@ -1949,6 +2104,32 @@
               "anulado",
               "reembolsado"
             ]
+          },
+          "comprobanteNombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "comprobanteMimeType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ]
+          },
+          "comprobanteBytes": {
+            "type": "integer",
+            "nullable": true,
+            "maximum": 10485760
+          },
+          "creadoEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1965,6 +2146,124 @@
             "type": "string"
           }
         }
+      },
+      "ModalidadPago": {
+        "type": "string",
+        "enum": [
+          "yape",
+          "plin",
+          "transferencia_bancaria",
+          "caja_unsch"
+        ]
+      },
+      "EstadoPago": {
+        "type": "string",
+        "enum": [
+          "pendiente_pago",
+          "pendiente_validacion",
+          "en_revision",
+          "aprobado",
+          "observado",
+          "rechazado",
+          "anulado",
+          "reembolsado"
+        ]
+      },
+      "OperacionPago": {
+        "type": "object",
+        "required": [
+          "modalidad",
+          "numeroOperacion"
+        ],
+        "properties": {
+          "modalidad": {
+            "$ref": "#/components/schemas/ModalidadPago"
+          },
+          "numeroOperacion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "TransicionPago": {
+        "type": "object",
+        "required": [
+          "estado"
+        ],
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "en_revision",
+              "aprobado",
+              "observado",
+              "rechazado",
+              "anulado",
+              "reembolsado"
+            ]
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "ConfiguracionMedioPago": {
+        "type": "object",
+        "required": [
+          "habilitado"
+        ],
+        "properties": {
+          "titular": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "telefono": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 32
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "banco": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "numeroCuenta": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "cci": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40
+          },
+          "instrucciones": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "habilitado": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "ReportePagos": {
+      "type": "object",
+      "required": ["datos", "pagina", "limite", "total"],
+      "properties": {
+        "datos": { "type": "array", "items": { "type": "object", "required": ["estado", "modalidad", "cantidad", "montoRecaudado"], "properties": { "estado": { "$ref": "#/components/schemas/EstadoPago" }, "modalidad": { "$ref": "#/components/schemas/ModalidadPago" }, "cantidad": { "type": "integer", "minimum": 0 }, "montoRecaudado": { "type": "string", "pattern": "^\\d+(\\.\\d{1,2})?$" } } } },
+        "pagina": { "type": "integer", "minimum": 1 },
+        "limite": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "total": { "type": "integer", "minimum": 0, "description": "Cantidad total de grupos que coinciden." }
       }
     },
     "responses": {

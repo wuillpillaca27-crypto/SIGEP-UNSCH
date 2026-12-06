@@ -5,6 +5,10 @@
 
 // ── Auth ──────────────────────────────────────────────────────
 export type Rol = "administrador" | "operador" | "docente" | "estudiante" | "tesoreria";
+export type ModalidadPago = "yape" | "plin" | "transferencia_bancaria" | "caja_unsch";
+export type EstadoPago = "pendiente_pago" | "pendiente_validacion" | "en_revision" | "aprobado" | "observado" | "rechazado" | "anulado" | "reembolsado";
+export interface Pago { id: number; solicitudId: number; monto: string; modalidad: ModalidadPago | null; numeroOperacion: string | null; estado: EstadoPago; comprobanteNombre: string | null; comprobanteMimeType: string | null; comprobanteBytes: number | null; creadoEn: string; actualizadoEn: string }
+export interface HistorialPago { id: number; estadoAntes: EstadoPago | null; estadoDespues: EstadoPago; motivo: string | null; creadoEn: string }
 
 export interface Usuario {
   id: number;

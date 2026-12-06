@@ -12,7 +12,7 @@ type Programa = { id: number; nombre: string; facultad: string; activo: boolean 
 const normativa = { fuente: "Fuente institucional", costos: "Costos autorizados", plazos: "Plazos oficiales", procedimiento: "Procedimiento oficial" };
 type Configuracion = Programa & {
   tipoTramite: string;
-  configuracionTramite: ({ habilitado: boolean } & Record<keyof typeof normativa, string | null>) | null;
+  configuracionTramite: ({ habilitado: boolean; monto: string | number | null } & Record<keyof typeof normativa, string | null>) | null;
   plantillasRequisito: { id: number; nombre: string; codigo: string; activo: boolean; obligatorio: boolean; versionNorm: string }[];
   cambiosAcademicos: { id: number; accion: string; creadoEn: string; usuario: { nombres: string; apellidos: string } }[];
 };
@@ -96,6 +96,7 @@ function ConfiguracionAcademica() {
         <label>Facultad<input name="facultad" defaultValue={configuracion.facultad} maxLength={160} required /></label>
         <label><span><input type="checkbox" name="activo" defaultChecked={configuracion.activo} /> Programa activo</span></label>
         <label><span><input type="checkbox" name="habilitado" defaultChecked={configuracion.configuracionTramite?.habilitado ?? false} /> Trámite habilitado</span></label>
+        <label>Monto oficial (PEN; vacío si no requiere pago)<input name="monto" type="number" min="0.01" max="9999999999.99" step="0.01" defaultValue={configuracion.configuracionTramite?.monto ?? ""} /></label>
         {(Object.keys(normativa) as (keyof typeof normativa)[]).map((campo) => <label key={campo}>{normativa[campo]}
           <textarea name={campo} maxLength={2000} defaultValue={configuracion.configuracionTramite?.[campo] ?? ""} />
         </label>)}

@@ -41,3 +41,33 @@
 ## Evidencia
 
 Registrar comandos, versiones, cobertura, migración, cinco `[OK]`, cero pendientes SDD, resultados de accesibilidad y datos oficiales aún pendientes en `docs/05-documentacion-integral` y matriz de trazabilidad. No declarar capacidad no medida; la carga de archivos queda fuera de p95 de recorridos.
+
+
+## Resultado de la continuaci?n (2026-12-05)
+
+- `npx prisma generate`: correcto.
+- `npm test -- --runInBand` en `server/`: 30 suites aprobadas, 208 pruebas aprobadas y 1 omitida.
+- `npm test -- --runInBand` en `client/`: 27 suites aprobadas y 108 pruebas aprobadas.
+- `node tests/postman/generar-coleccion.js --check`: correcto, 23 solicitudes.
+- `npm run lint`: falla con cinco errores preexistentes fuera del m?dulo; los archivos del m?dulo no reportaron errores tras ignorar la cach? generada `.next-demo`.
+- `npm run build`: no complet? porque el entorno sin conexi?n no pudo descargar Inter y Source Serif de Google Fonts.
+- Newman y `node tests/ejecutar.js humo`: no iniciaron, acceso al socket de Docker denegado.
+- Sigue pendiente probar registrar, observar, reenviar y aprobar mediante Newman con una fixture aislada. No se crean cuentas, QR, instrucciones ni montos que puedan confundirse con datos oficiales.
+
+
+## Evidencia verificada de cierre (2026-12-05)
+
+- Migracion `20261205000000_medios_pago`: aplicada correctamente en la corrida previa; PostgreSQL acepto el SQL tras retirar el BOM UTF-8. No se ejecuto `db push` ni se alteraron datos existentes.
+- `npx prisma generate` (server): correcto, Prisma Client 7.8.0 generado.
+- `npm test -- --runInBand` (server): 33 suites aprobadas, 223 pruebas aprobadas y 1 omitida. La suite de registro de pagos se volvio a ejecutar despues con 8 pruebas aprobadas.
+- `npm test -- --runInBand` (client): 29 suites aprobadas y 112 pruebas aprobadas. Pruebas de continuidad de pagos y panel de Tesoreria comprobadas.
+- `node tests/postman/generar-coleccion.js --check`: correcto; coleccion sincronizada con OpenAPI, 23 solicitudes. El recorrido Newman registrar -> observar -> reenviar -> aprobar sigue pendiente de incorporar y ejecutar.
+- `npm run lint` (client): falla con cinco errores en archivos ajenos al cambio (`LayoutPublico.tsx`, `useFetch.ts`, `page.tsx`, `jest.config.js`, `jest.setup.ts`); el lint dirigido a archivos del modulo de pagos termina con 0 errores y 2 advertencias previas en `MediosPago.tsx`.
+- `npm run build` (client): falla porque el entorno no pudo descargar Inter y Source Serif 4 desde Google Fonts.
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\probar-todo.ps1`: 2 `[OK]` (Jest servidor y cliente), 3 fallas (Newman, k6 humo y limitador) por acceso denegado al socket de Docker `npipe:////./pipe/docker_engine`. No dio los cinco `[OK]` solicitados.
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\verificar-sdd.ps1`: ejecutado; despues de justificar las tareas abiertas T031, T043, T044 y T045, el objetivo de pendientes sin justificar es cero.
+- Accesibilidad automatizada: el panel tiene etiquetas asociadas, filtros con nombre accesible, estado con `role=status`/`aria-live`, regiones tabulares enfocables y la prueba confirma el foco por teclado. CSS verificado: `.tabla-wrap { overflow-x: auto; }` y reglas `@media` en `globals.css` para pantallas pequenas. Revision manual de contraste y navegacion completa con teclado aun pendiente.
+
+### Datos oficiales pendientes de la UNSCH
+
+Yape: numero/telefono, titular y QR. Plin: numero/telefono, titular y QR. Transferencia: banco, numero de cuenta, CCI y titular. Caja UNSCH: instrucciones oficiales. No se configuraron valores institucionales ficticios; los campos siguen como "no disponible". SIGEP no integra Yape, Plin ni bancos: un pago se confirma unicamente cuando Tesoreria valida el comprobante.

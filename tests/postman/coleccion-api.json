@@ -452,6 +452,93 @@
       ]
     },
     {
+      "name": "Consultar monto oficial del trámite",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes/{{solicitudGradoId}}/pagos/configuracion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes",
+            "{{solicitudGradoId}}",
+            "pagos",
+            "configuracion"
+          ]
+        },
+        "description": "OpenAPI: GET /api/solicitudes/{solicitudId}/pagos/configuracion"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET /api/solicitudes/{solicitudId}/pagos/configuracion responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('el servidor informa si el pago es requerido', () => pm.expect(pm.response.json()).to.have.property('requerido'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "No aceptar monto del cliente sin configuración oficial",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "{{cookieSesion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"monto\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/solicitudes/{{solicitudGradoId}}/pagos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "solicitudes",
+            "{{solicitudGradoId}}",
+            "pagos"
+          ]
+        },
+        "description": "OpenAPI: POST /api/solicitudes/{solicitudId}/pagos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST /api/solicitudes/{solicitudId}/pagos responde 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Seguimiento de la solicitud de grado",
       "request": {
         "method": "GET",

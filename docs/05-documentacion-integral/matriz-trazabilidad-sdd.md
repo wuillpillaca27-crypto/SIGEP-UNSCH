@@ -280,3 +280,15 @@ Inventario de archivos rastreados por Git en las seis ?reas solicitadas. La refe
 | `server/prisma/migrations/20261126030000_notificaciones_internas/migration.sql` | Legado/transversal (origen puntual no recuperado) | Legado/transversal | Evoluci?n versionada del esquema PostgreSQL. | Archivo confirmado por git ls-files; atribuci?n de origen puntual no recuperada en artefactos locales. |
 | `server/prisma/migrations/20261201000000_indices_capacidad/migration.sql` | `031-escalabilidad-capacidad` | Origen/evoluci?n documentada | Evoluci?n versionada del esquema PostgreSQL. | Ruta citada en artefactos de las specs relacionadas; archivo confirmado por git ls-files. |
 | `server/prisma/migrations/migration_lock.toml` | Legado/transversal (origen puntual no recuperado) | Legado/transversal | Evoluci?n versionada del esquema PostgreSQL. | Archivo confirmado por git ls-files; atribuci?n de origen puntual no recuperada en artefactos locales. |
+
+
+## Spec 036 ? Medios de pago
+
+| Requisito | Artefactos | Evidencia / estado |
+|---|---|---|
+| Monto oficial y pago antes de presentar | `server/prisma/schema.prisma`, `server/src/pagos.js`, `server/src/solicitudes.js` | `Pago.monto` se obtiene de `ConfiguracionTramite.monto`; el endpoint presentar exige aprobaci?n cuando hay monto. |
+| Titularidad, formatos y comprobantes privados | `server/src/pagos.js`, `client/app/components/MediosPago.tsx` | Validaci?n de firmas PDF/JPEG/PNG, l?mite 10 MB y descarga autenticada para titular/Tesorer?a. |
+| Revisi?n, historial y no autovalidaci?n | `server/src/pagos.js`, `server/prisma/schema.prisma` | Transiciones registran historial, notificaci?n y auditor?a en transacci?n; Tesorer?a no opera pagos propios. |
+| Datos institucionales | `server/src/pagos.js`, `client/app/admin/configuracion/medios-pago/page.tsx` | Solo administrador modifica; medios sin datos aparecen no disponibles. |
+| Contrato y pruebas | `server/openapi.json`, `tests/postman/generar-coleccion.js`, `server/src/pagos.test.js`, `client/app/__tests__/mis-tramites/pagos.test.tsx` | Pendiente registrar resultado de regeneraci?n Postman/Newman y suites de la corrida final. |
+| Datos oficiales pendientes | Configuraci?n UNSCH | N?meros Yape/Plin, cuentas, CCI, titulares, QR e instrucciones de caja. No hay confirmaci?n externa; Tesorer?a valida manualmente. |

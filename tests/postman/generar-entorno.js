@@ -28,7 +28,7 @@ function principal() {
   const cuentas = leerCuentas(readFileSync(resolverRutaCredenciales(resolve(argumento("cuentas"))), "utf8"));
   const salida = resolverRutaCredenciales(resolve(argumento("salida")));
   const valores = [...plantilla.values];
-  for (const clave of ["maestria", "diplomado"]) {
+  for (const clave of ["maestria", "diplomado", "administracion", "tesoreria"]) {
     const cuenta = cuentas.get(clave);
     if (!cuenta?.DNI || !cuenta["Contraseña"]) {
       throw new Error(`El TSV no tiene la cuenta '${clave}'. Ejecuta db:seed:demo sobre una base vacía.`);
