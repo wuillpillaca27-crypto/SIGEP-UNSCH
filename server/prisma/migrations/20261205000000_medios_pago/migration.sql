@@ -1,4 +1,4 @@
-﻿ALTER TYPE "Rol" ADD VALUE IF NOT EXISTS 'tesoreria';
+ALTER TYPE "Rol" ADD VALUE IF NOT EXISTS 'tesoreria';
 CREATE TYPE "ModalidadPago" AS ENUM ('yape', 'plin', 'transferencia_bancaria', 'caja_unsch');
 CREATE TYPE "EstadoPago" AS ENUM ('pendiente_pago', 'pendiente_validacion', 'en_revision', 'aprobado', 'observado', 'rechazado', 'anulado', 'reembolsado');
 ALTER TABLE "configuraciones_tramite" ADD COLUMN "monto" DECIMAL(12,2);
