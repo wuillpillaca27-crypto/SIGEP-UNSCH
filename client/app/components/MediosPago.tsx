@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { API_URL } from "../lib/constants";
 import { estadoVisible, solicitudes, type Perfil, type Solicitud } from "../grados-titulos/solicitudes-api";
 import Boton from "./ui/Boton";
@@ -21,8 +22,7 @@ const nombres = Object.fromEntries(medios.map((m) => [m.id, m.nombre]));
 const dinero = (monto: string | number) => new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(monto));
 
 function IconoMedio({ tipo, className = "" }: { tipo: string; className?: string }) {
-  if (tipo === "yape") return <span className={`${className} ${styles.logoYape}`}>yape</span>;
-  if (tipo === "plin") return <span className={`${className} ${styles.logoPlin}`}>plin</span>;
+  if (tipo === "yape" || tipo === "plin") return <Image src={`/pagos/${tipo}.png`} alt={tipo === "yape" ? "Yape" : "Plin"} width={128} height={128} className={`${className} ${styles.logoPago}`} />;
   const banco = tipo === "transferencia_bancaria";
   return <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
     {banco ? <><path d="m8 21 24-13 24 13v5H8v-5Z" fill="currentColor"/><path d="M12 30h40M11 54h42M16 31v19m11-19v19m10-19v19m11-19v19" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></>
