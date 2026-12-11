@@ -165,6 +165,7 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
     (seleccion ? item.claveTramite === seleccion : esCertificacion(item.claveTramite) === certificaciones));
   const motivo = bloqueada?.motivo ?? opciones?.motivo;
   const textoMotivo = motivo ? motivos[motivo](bloqueada?.nombre ?? programaRegistrado?.nombre ?? "registrado") : "";
+  const matriculasBloqueadas = (opciones?.matriculas ?? []).filter((item) => item.motivo);
 
   return (
     <section className={styles.panel} aria-busy={ocupado}>
@@ -178,10 +179,22 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
         }}>Reintentar conexión</button>
       )}
       {mensaje && <p role="status">{mensaje}</p>}
+      {opciones && (opciones.matriculas?.length ?? 0) > 1 && matriculasBloqueadas.length > 0 && (
+        <section className={visual.aviso} aria-labelledby="programas-bloqueados">
+          <h3 id="programas-bloqueados">Programas que requieren revisión</h3>
+          <ul>
+            {matriculasBloqueadas.map((item) => (
+              <li key={item.matriculaId}>
+                <strong>{item.nombre}</strong>: {motivos[item.motivo!](item.nombre)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {opciones && !compatibles.length && (
         <div className={visual.aviso} role="status">
           <h3>{textoMotivo ? "No hay un trámite habilitado para tu matrícula" : "El trámite solicitado no corresponde a tu matrícula"}</h3>
-          <p>{textoMotivo || (programaRegistrado && (opciones.matriculas?.length ?? 1) === 1
+          <p>{matriculasBloqueadas.length > 0 && (opciones.matriculas?.length ?? 0) > 1 ? "Revisa los motivos indicados para cada matrícula." : textoMotivo || (programaRegistrado && (opciones.matriculas?.length ?? 1) === 1
             ? `Tu programa registrado es ${programaRegistrado.nombre}.` : "No hay una matrícula habilitada para el trámite seleccionado.")}</p>
           {!!alternativas?.length && <ul>{alternativas.map((item) => <li key={`${item.programa.id}/${item.clave}`}>
             {ocupado ? <>{item.nombre} · {item.programa.nombre}</>

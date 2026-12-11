@@ -61,7 +61,7 @@ export default function MisTramites() {
         <SelloPosgrado />
         <h1>Mis Trámites</h1>
         <p>{perfil?.nombres} {perfil?.apellidos}</p>
-        <div className={styles.acciones}><Link href="/mis-tramites/nueva-solicitud">Nueva solicitud</Link></div>
+        <div className={styles.acciones}><Link href="/mis-tramites/nueva-solicitud">TRAMITAR Y PAGAR</Link></div>
       </header>
       {error && <div className={styles.panel}>
         <p role="alert">{error}</p>

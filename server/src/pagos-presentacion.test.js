@@ -48,4 +48,26 @@ describe("presentación y privacidad de comprobantes", () => {
     expect(presentada.status).toBe(200);
     expect(await ctx.prisma.solicitud.findUnique({ where: { id: solicitud.id }, select: { estado: true } })).toEqual({ estado: "presentado" });
   });
+
+  test("recorre requisito, comprobante observado, corrección, aprobación de Tesorería y presentación", async () => {
+    const solicitud = await ctx.solicitud();
+    const creado = await ctx.request(`/solicitudes/${solicitud.id}/pagos`, { method: "POST", json: {} });
+    expect(creado.status).toBe(201);
+    const pagoId = creado.data.id;
+    expect(Number(creado.data.monto)).toBe(Number(ctx.montoOficial));
+    expect((await ctx.request(`/solicitudes/${solicitud.id}/documentos/${ctx.plantillaId()}`, { method: "PUT", bytes: pdf, contentType: "application/pdf", fileName: "requisito.pdf" })).status).toBe(200);
+    expect((await ctx.request(`/pagos/${pagoId}/operacion`, { method: "PATCH", json: { modalidad: "caja_unsch", numeroOperacion: "RECORRIDO-LOCAL-1" } })).status).toBe(200);
+    expect((await ctx.request(`/pagos/${pagoId}/comprobante`, { method: "PUT", bytes: pdf, contentType: "application/pdf", fileName: "comprobante.pdf" })).status).toBe(200);
+    expect((await ctx.request(`/tesoreria/pagos/${pagoId}/estado`, { actor: "tesorera", method: "PATCH", json: { estado: "en_revision" } })).status).toBe(200);
+    expect((await ctx.request(`/tesoreria/pagos/${pagoId}/estado`, { actor: "tesorera", method: "PATCH", json: { estado: "observado", motivo: "Verificar el número de operación" } })).status).toBe(200);
+    expect((await ctx.request(`/solicitudes/${solicitud.id}/presentar`, { method: "POST", json: {} })).status).toBe(409);
+    expect((await ctx.request(`/pagos/${pagoId}/operacion`, { method: "PATCH", json: { modalidad: "caja_unsch", numeroOperacion: "RECORRIDO-LOCAL-1-CORREGIDO" } })).status).toBe(200);
+    expect((await ctx.request(`/pagos/${pagoId}/comprobante`, { method: "PUT", bytes: pdf, contentType: "application/pdf", fileName: "comprobante-corregido.pdf" })).status).toBe(200);
+    expect((await ctx.request(`/tesoreria/pagos/${pagoId}/estado`, { actor: "tesorera", method: "PATCH", json: { estado: "en_revision" } })).status).toBe(200);
+    expect((await ctx.request(`/tesoreria/pagos/${pagoId}/estado`, { actor: "tesorera", method: "PATCH", json: { estado: "aprobado" } })).status).toBe(200);
+    const presentada = await ctx.request(`/solicitudes/${solicitud.id}/presentar`, { method: "POST", json: {} });
+    expect(presentada.status).toBe(200);
+    expect(await ctx.prisma.pago.findUnique({ where: { id: pagoId }, select: { estado: true } })).toEqual({ estado: "aprobado" });
+    expect(await ctx.prisma.solicitud.findUnique({ where: { id: solicitud.id }, select: { estado: true } })).toEqual({ estado: "presentado" });
+  });
 });

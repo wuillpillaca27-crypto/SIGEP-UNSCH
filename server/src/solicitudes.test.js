@@ -284,6 +284,8 @@ describe("Solicitudes, revisión e identidad", () => {
     await ctx.prisma.estudiante.update({ where: { id: matricula.id }, data: { estadoAcad: "suspendido" } });
     const suspendida = await ctx.pedir("/solicitudes/opciones", 200, { token });
     expect(suspendida.matriculas[1]).toMatchObject({ motivo: "matricula_no_habilitada", tramites: [] });
+    expect(suspendida.matriculas[1]).toMatchObject({ id: 2, nombre: "Segundo doctorado de prueba" });
+    expect(suspendida.programas.map(({ id }) => id)).toEqual([1]);
     const unico = await ctx.pedir("/solicitudes", 200, { token, metodo: "POST", datos: { tipoTramite } });
     expect(unico.id).toBe(primero.id);
     await ctx.pedir(`/solicitudes/${segundo.id}/presentar`, 409, { token, metodo: "POST" });

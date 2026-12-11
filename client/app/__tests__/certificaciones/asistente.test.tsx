@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { File as NodeFile } from "node:buffer";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
@@ -91,6 +91,43 @@ describe("Asistente de certificación", () => {
     expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
     fireEvent.change(selector, { target: { value: "9" } });
     expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled();
+  });
+
+  it("identifica cada programa bloqueado aunque otra matrícula permita tramitar", async () => {
+    const requisitos = opciones.programas[0].tramites[0].requisitos;
+    jest.spyOn(solicitudes, "perfil").mockResolvedValue({ ok: true, datos: perfil });
+    jest.spyOn(solicitudes, "opciones").mockResolvedValue({ ok: true, datos: {
+      ...opciones,
+      programas: [{ id: 8, nombre: "Doctorado habilitado", tipo: "doctorado", activo: true,
+        tramites: [{ clave: "doctor", nombre: "Grado de Doctor", tipoTramite: "grado_doctor", requisitos }] }],
+      matriculas: [
+        { id: 8, matriculaId: 80, nombre: "Doctorado habilitado", tipo: "doctorado", activo: true, codigoUniv: "A-80", estadoAcad: "egresado", fechaInicio: "2020-01-01", fechaFin: null, claveTramite: "doctor", motivo: null,
+          tramites: [{ clave: "doctor", nombre: "Grado de Doctor", tipoTramite: "grado_doctor", requisitos }] },
+        { id: 9, matriculaId: 90, nombre: "Maestría bloqueada", tipo: "maestria", activo: true, codigoUniv: "B-90", estadoAcad: "suspendido", fechaInicio: "2020-01-01", fechaFin: null, claveTramite: "maestro", motivo: "matricula_no_habilitada", tramites: [] },
+      ],
+      motivo: null,
+    } });
+
+    render(<AsistenteCertificacion seleccion="doctor" navegar={mockReplace} />);
+    expect(await screen.findByRole("heading", { name: "Datos personales" })).toBeInTheDocument();
+    const bloqueo = within(screen.getByRole("region", { name: "Programas que requieren revisión" })).getByRole("listitem");
+    expect(bloqueo).toHaveTextContent(/Maestría bloqueada/);
+    expect(bloqueo).toHaveTextContent(/no está habilitada para solicitar este trámite/i);
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByLabelText("Programa académico")).toHaveValue("8");
+  });
+
+  it("permite reintentar cuando falla la consulta de elegibilidad", async () => {
+    jest.spyOn(solicitudes, "perfil").mockResolvedValue({ ok: true, datos: perfil });
+    jest.spyOn(solicitudes, "opciones")
+      .mockResolvedValueOnce({ ok: false, error: "No se pudo consultar la disponibilidad" })
+      .mockResolvedValueOnce({ ok: true, datos: opciones });
+
+    render(<AsistenteCertificacion seleccion="diplomados" navegar={mockReplace} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo consultar la disponibilidad");
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar conexión" }));
+    expect(await screen.findByRole("heading", { name: "Datos personales" })).toBeInTheDocument();
+    expect(solicitudes.opciones).toHaveBeenCalledTimes(2);
   });
 
   it("reintenta una conexión fallida y vuelve al login si no hay sesión", async () => {

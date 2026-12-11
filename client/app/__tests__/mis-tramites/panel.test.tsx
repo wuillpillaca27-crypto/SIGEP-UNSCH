@@ -44,3 +44,16 @@ it("calcula indicadores desde solicitudes propias y permite marcar notificacione
   fireEvent.click(screen.getByRole("button", { name: "Marcar todas como leídas" }));
   await waitFor(() => expect(screen.queryByRole("button", { name: "Marcar todas como leídas" })).not.toBeInTheDocument());
 });
+
+it("muestra TRAMITAR Y PAGAR aun cuando falle la carga del resumen", async () => {
+  server.use(
+    http.get("*/api/sigep/solicitudes", () => HttpResponse.error()),
+    http.get("*/api/sigep/solicitudes/notificaciones", () => HttpResponse.json({ datos: [], noLeidas: 0 })),
+  );
+  render(<PerfilEstudiante.Provider value={{ nombres: "Egresada", apellidos: "Prueba", dni: "00000002", email: "egresada@test.invalid", rol: "estudiante", estudiante: null }}>
+    <Panel />
+  </PerfilEstudiante.Provider>);
+
+  expect(await screen.findByRole("link", { name: "TRAMITAR Y PAGAR" })).toHaveAttribute("href", "/mis-tramites/nueva-solicitud");
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+});
