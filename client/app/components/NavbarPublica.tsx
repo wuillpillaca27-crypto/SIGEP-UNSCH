@@ -31,7 +31,6 @@ const MENU_ITEMS = [
     id: "tramites", label: "MIS TRÁMITES", href: "/mis-tramites",
     icon: <IcoTramites />,
     items: [
-      { label: "Nueva Solicitud",          href: "/mis-tramites/nueva-solicitud", icon: <IcoEditar /> },
       { label: "Mis Solicitudes",          href: "/mis-tramites/solicitudes",     icon: <IcoLista /> },
       { label: "Estado de Expediente",     href: "/mis-tramites/expedientes",     icon: <IcoCarpeta /> },
       { label: "Observaciones Pendientes", href: "/mis-tramites/observaciones",   icon: <IcoAlerta /> },

@@ -4,20 +4,20 @@
 
 ## Resumen
 
-Agregar al panel de estudiante un acceso claro al asistente existente de Nueva solicitud y asegurar que la consulta de elegibilidad explique la indisponibilidad sin ocultar el acceso. Mantener el recorrido actual de monto, comprobante y revisión manual de Tesorería. No integrar pasarela online en esta fase.
+Integrar la página y accesos públicos de catálogo de 037 con el CTA de Mis Trámites, la creación actual de solicitudes y el módulo de pagos manuales. Mantener motivos por matrícula, comprobante privado y revisión de Tesorería; evitar enlaces duplicados en la misma superficie.
 
 ## Contexto técnico
 
 - **Cliente**: Next.js 16, React 19, TypeScript; panel `client/app/mis-tramites/page.tsx`, asistente `client/app/grados-titulos/iniciar-solicitud/asistente.tsx`, tipos y cliente `client/app/grados-titulos/solicitudes-api.ts`.
 - **Servidor**: Express 5, Prisma 7 y PostgreSQL. Opciones en `server/src/solicitudes.js`; pagos en `server/src/pagos.js` y compuerta de presentación en el router de solicitudes.
-- **Persistencia**: No se anticipa cambio de esquema. No crear migración salvo que la revisión de contratos revele una carencia que no pueda resolverse con los campos actuales; cualquier cambio sería aditivo y reversible.
+- **Persistencia**: El cambio 037 integrado requiere la migración versionada `20261205120000_catalogo_tramites`, además de la migración de pagos `20261205000000_medios_pago` cuando el destino aún no la tenga. 039 por sí solo no añade migración. Revisar/restaurar un respaldo y comprobar el historial antes de aplicar migraciones; no usar `db push` ni reset.
 - **Dependencias**: No agregar paquetes ni servicios externos.
 - **Pago**: Reusar `MediosPago`, endpoints existentes, comprobante privado, importe autoritativo del servidor y aprobación de Tesorería.
 - **Pruebas**: Jest cliente/servidor; cubrir disponibilidad y estados de error, navegación, continuidad, acceso propio y compuerta de pago. La implementación deberá ejecutar las suites/build según constitución.
 
 ## Investigación y decisiones
 
-1. El panel ya ofrece “Nueva solicitud” como enlace general, pero no el rótulo/CTA «TRAMITAR Y PAGAR».
+1. El commit 037 ya aporta menú público, botón de inicio y catálogo `/tramitar-y-pagar`; el panel de Mis Trámites tenía un CTA separado al asistente anterior y una tarjeta «Nueva solicitud» redundante.
 2. `opcionesDeMatricula` filtra las opciones cuando hay programa inactivo, matrícula no habilitada o con inicio futuro, tipo no compatible, configuración deshabilitada o sin requisitos activos publicados.
 3. La API devuelve matrículas con `motivo` y una razón general, pero arma `programas` solo con opciones sin motivo. La interfaz debe hacer visibles los motivos por matrícula sin convertir errores de carga en inelegibilidad.
 4. El asistente muestra motivos; se debe verificar su cobertura, incluyendo una combinación de varias matrículas, rol sin asociación y catálogo sin causa estructurada.
@@ -36,7 +36,8 @@ Agregar al panel de estudiante un acceso claro al asistente existente de Nueva s
 
 ### Interfaz
 
-- En el encabezado del panel, mantener el enlace “Nueva solicitud” si su rol de acceso sigue siendo útil y agregar/renombrar el CTA solicitado a «TRAMITAR Y PAGAR», dirigido a `/mis-tramites/nueva-solicitud`.
+- Conservar el acceso del menú público y el botón de la página de inicio hacia `/tramitar-y-pagar`. Dirigir allí el CTA del panel; retirar la tarjeta adicional «Nueva solicitud» y el subenlace que duplicaba el nuevo acceso del menú.
+- Mantener la página de catálogo de 037 y sus botones por opción; cada selección crea un borrador asociado a su configuración, y continúa a pagos actuales si tiene monto o a solicitudes si no tiene costo.
 - No condicionar la visibilidad del acceso a que haya lista previa de solicitudes ni a la carga exitosa del resumen.
 - Dentro del asistente, mostrar disponibilidad como estados distintos: opciones elegibles, matrícula no elegible con motivo, error recuperable y sesión vencida.
 - Con varias matrículas, conservar las elegibles y acompañar cada matrícula no elegible con su motivo. No impedir seleccionar una matrícula elegible por la existencia de otra bloqueada.
@@ -47,6 +48,7 @@ Agregar al panel de estudiante un acceso claro al asistente existente de Nueva s
 - Mantener endpoint de opciones como autoridad de elegibilidad y aprovechar motivos actuales.
 - Corregir contrato/cálculo solo si al implementar la cobertura se constata un caso sin razón identificable; el fallback debe ser “no se pudo determinar” y guía de contacto, sin diagnóstico ficticio.
 - Reusar el flujo de creación de borrador, carga de requisitos, pago y presentación existente.
+- Usar `GET /api/solicitudes/catalogo`, `POST /api/solicitudes` con `configuracionTramiteId`, y las rutas existentes de pagos/Tesorería. El commit 037 no requiere cambios en Nginx.
 - No introducir callback de navegador que marque pago como aprobado ni permitir saltar las transiciones del backoffice.
 - No modificar schema si no hay necesidad demostrada.
 
@@ -76,6 +78,7 @@ specs/039-tramitar-y-pagar/{spec.md,plan.md,tasks.md,quickstart.md}
 - Cambiar la presentación sin tocar reglas del servidor puede crear falsas expectativas: CTA lleva al mismo asistente y el servidor sigue rechazando acciones inválidas.
 - El acceso al hosting y los datos reales de URL/rama no fueron proporcionados; este plan no identifica commit productivo ni autoriza desplegar.
 - Los cambios locales no confirmados de Spec 038 deben preservarse al implementar esta funcionalidad.
+- La migración del catálogo convierte `configuraciones_tramite` a identificador propio y añade relaciones desde requisitos y solicitudes; se aplicará después de la migración de pagos. Probarla sobre una copia restaurada antes de cualquier despliegue.
 
 ## Fuera de alcance
 

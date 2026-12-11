@@ -2,7 +2,7 @@
 
 **Entrada**: [spec.md](spec.md), [plan.md](plan.md) y contratos existentes de solicitudes y pagos.
 
-**Estado**: Implementado en local y verificado; ver evidencia y limitaciones en [quickstart.md](quickstart.md).
+**Estado**: Integración local de 037 completada y verificada; ver evidencia en [quickstart.md](quickstart.md).
 
 ## Fase 1: Preparación
 
@@ -31,7 +31,14 @@
 ## Fase 5: Cierre
 
 - [X] T013 Actualizar el recorrido de validación manual, mensajes y motivos en `specs/039-tramitar-y-pagar/quickstart.md`.
-- [X] T014 Ejecutar Jest de cliente y servidor, build cliente y verificación accesible del CTA/motivos; registrar comandos y resultados en `specs/039-tramitar-y-pagar/quickstart.md`, incluida la limitación de red del build.
+- [X] T014 Ejecutar Jest de cliente y servidor, build cliente y verificación accesible del CTA/motivos; registrar comandos y resultados en `specs/039-tramitar-y-pagar/quickstart.md`.
+
+## Integración del commit 037
+
+- [X] T015 [US1] Conectar el CTA del panel al catálogo 037, conservar menú público y botón de inicio, y retirar accesos duplicados en `client/app/mis-tramites/page.tsx` y `client/app/components/NavbarPublica.tsx`.
+- [X] T016 [US1] Verificar que el catálogo crea la solicitud con `configuracionTramiteId` y deriva a pagos vigentes o a solicitudes sin costo; cubrir acceso único y continuidad en `client/app/__tests__/mis-tramites/panel.test.tsx` y `client/app/__tests__/tramitar-y-pagar/catalogo.test.tsx`.
+- [X] T017 [US3] Revisar compatibilidad y orden de `20261205120000_catalogo_tramites` con el modelo y migración de pagos; registrar cambios de esquema/API y ausencia de cambios Nginx en `specs/039-tramitar-y-pagar/quickstart.md`.
+- [X] T018 Ejecutar pruebas existentes de cliente/servidor y `npm run build`; registrar resultados actuales en `specs/039-tramitar-y-pagar/quickstart.md`.
 
 ## Dependencias
 

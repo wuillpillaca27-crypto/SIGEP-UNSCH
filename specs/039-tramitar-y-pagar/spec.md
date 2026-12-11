@@ -2,8 +2,8 @@
 
 **Rama de funcionalidad**: `039-tramitar-y-pagar`  
 **Creada**: 2026-12-10  
-**Estado**: Borrador para aprobación  
-**Entrada**: Hacer visible en el panel del egresado el inicio del trámite con acceso al flujo existente de nueva solicitud y pago institucional mediante comprobante y validación manual.
+**Estado**: En implementación
+**Entrada**: Integrar el catálogo público existente `/tramitar-y-pagar` como acceso principal desde menú, inicio y Mis Trámites, y conectarlo con la creación de solicitudes y el pago institucional mediante comprobante y validación manual.
 
 ## Escenarios de usuario y pruebas
 
@@ -17,9 +17,10 @@ Como egresado o graduado con sesión, quiero encontrar «TRAMITAR Y PAGAR» en m
 
 **Escenarios de aceptación**:
 
-1. **Dado** un usuario con rol estudiante que abre Mis Trámites, **cuando** el panel termina de cargar, **entonces** ve una acción visible llamada «TRAMITAR Y PAGAR».
-2. **Dado** el panel, **cuando** el usuario activa la acción, **entonces** se abre el flujo existente de Nueva solicitud sin crear una solicitud ni un pago por el solo hecho de navegar.
-3. **Dado** que la solicitud ya tiene un borrador, **cuando** el usuario vuelve a iniciar el flujo, **entonces** puede continuar ese borrador y no se duplica.
+1. **Dado** que una persona abre el inicio o cualquier página con el menú público, **cuando** busca iniciar un trámite, **entonces** ve «TRAMITAR Y PAGAR» y llega a `/tramitar-y-pagar`.
+2. **Dado** un usuario con rol estudiante que abre Mis Trámites, **cuando** el panel termina de cargar o su resumen falla, **entonces** ve una sola acción «TRAMITAR Y PAGAR» que lleva al catálogo.
+3. **Dado** el catálogo, **cuando** el usuario elige una opción habilitada, **entonces** se crea la solicitud con la configuración seleccionada y se continúa en el flujo vigente de pago o solicitud sin costo.
+4. **Dado** que la solicitud ya tiene un borrador, **cuando** el usuario vuelve a iniciar el flujo, **entonces** puede continuar ese borrador y no se duplica.
 
 ### Historia 2: Entender por qué no puede tramitar (Prioridad: P1)
 
@@ -67,7 +68,9 @@ Como egresado o graduado con trámite elegible, quiero consultar el importe y me
 
 ### Requisitos funcionales
 
-- **FR-001**: El panel de estudiante debe mostrar «TRAMITAR Y PAGAR» como acceso destacado al flujo de Nueva solicitud.
+- **FR-001**: El panel de estudiante debe mostrar «TRAMITAR Y PAGAR» como acceso destacado al catálogo `/tramitar-y-pagar`.
+- **FR-015**: El menú público, el botón del inicio y el acceso destacado del panel deben converger a `/tramitar-y-pagar`; no se deben mostrar accesos duplicados al mismo catálogo en una misma superficie.
+- **FR-016**: El catálogo debe crear la solicitud con la configuración autorizada del servidor y continuar el flujo actual: pagos vigentes para trámites con monto y solicitudes para trámites sin costo.
 - **FR-002**: La acción debe navegar al flujo existente sin crear por sí sola un borrador, pago o expediente.
 - **FR-003**: La consulta de elegibilidad debe diferenciar lista disponible, inelegibilidad y error técnico/autenticación.
 - **FR-004**: Para cada matrícula no elegible, debe explicarse el motivo que entregue el servidor y el siguiente paso institucional conocido.

@@ -61,6 +61,9 @@ it("muestra TRAMITAR Y PAGAR aun cuando falle la carga del resumen", async () =>
     <Panel />
   </PerfilEstudiante.Provider>);
 
-  expect(await screen.findByRole("link", { name: "TRAMITAR Y PAGAR" })).toHaveAttribute("href", "/mis-tramites/nueva-solicitud");
+  const tramitar = await screen.findByRole("link", { name: "TRAMITAR Y PAGAR" });
+  expect(tramitar).toHaveAttribute("href", "/tramitar-y-pagar");
+  expect(screen.getAllByRole("link", { name: "TRAMITAR Y PAGAR" })).toHaveLength(1);
+  expect(screen.queryByRole("link", { name: "Nueva solicitud" })).not.toBeInTheDocument();
   expect(await screen.findByRole("alert")).toBeInTheDocument();
 });

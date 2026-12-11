@@ -2,7 +2,7 @@ import { beforeEach, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import CatalogoTramites from "../../tramitar-y-pagar/page";
-import { solicitudes } from "../../grados-titulos/solicitudes-api";
+import { solicitudes, type Solicitud } from "../../grados-titulos/solicitudes-api";
 const mockPush = jest.fn();
 
 function renderCatalogo() {
@@ -16,8 +16,8 @@ const opciones = [
 
 beforeEach(() => {
   mockPush.mockClear();
-  solicitudes.catalogo = jest.fn().mockResolvedValue({ ok: true, datos: { datos: opciones } }) as typeof solicitudes.catalogo;
-  solicitudes.crear = jest.fn().mockResolvedValue({ ok: true, datos: { id: 44 } }) as typeof solicitudes.crear;
+  jest.spyOn(solicitudes, "catalogo").mockResolvedValue({ ok: true, datos: { datos: opciones } });
+  jest.spyOn(solicitudes, "crear").mockResolvedValue({ ok: true, datos: { id: 44 } as Solicitud });
 });
 
 test("lista trÃ¡mites configurados con sus requisitos, plazo y monto o Sin costo", async () => {
