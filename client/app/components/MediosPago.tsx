@@ -123,9 +123,17 @@ export default function MediosPago({ solicitudId }: { solicitudId: number }) {
                 <Boton variante="secundario" type="button" onClick={() => void descargarQr(medioSeleccionado.modalidad)}>Descargar QR</Boton>
               </div>}
               {medioSeleccionado.modalidad === "transferencia_bancaria" && <dl className={styles.datosCuenta}>
-                {[["Banco", medioSeleccionado.banco], ["Cuenta", medioSeleccionado.numeroCuenta], ["CCI", medioSeleccionado.cci], ["Titular", medioSeleccionado.titular]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || "No disponible"}</dd>{v && <button type="button" onClick={() => void copiar(v, k)}>Copiar {k}</button>}</div>)}
+                {[["Banco", medioSeleccionado.banco], ["Cuenta", medioSeleccionado.numeroCuenta], ["CCI", medioSeleccionado.cci], ["Titular", medioSeleccionado.titular]].map(([k, v]) => {
+                  const valor = typeof v === "string" ? v : "";
+                  const etiqueta = String(k);
+                  return <div key={etiqueta}><dt>{etiqueta}</dt><dd>{valor || "No disponible"}</dd>{valor && <button type="button" onClick={() => void copiar(valor, etiqueta)}>Copiar {etiqueta}</button>}</div>;
+                })}
               </dl>}
-              {["yape", "plin"].includes(medioSeleccionado.modalidad) && <dl className={styles.datosCuenta}>{[["Titular", medioSeleccionado.titular], ["Número", medioSeleccionado.telefono], ["Alias", medioSeleccionado.alias]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || "No disponible"}</dd>{v && <button type="button" onClick={() => void copiar(v, k)}>Copiar {k}</button>}</div>)}</dl>}
+              {["yape", "plin"].includes(medioSeleccionado.modalidad) && <dl className={styles.datosCuenta}>{[["Titular", medioSeleccionado.titular], ["Número", medioSeleccionado.telefono], ["Alias", medioSeleccionado.alias]].map(([k, v]) => {
+                const valor = typeof v === "string" ? v : "";
+                const etiqueta = String(k);
+                return <div key={etiqueta}><dt>{etiqueta}</dt><dd>{valor || "No disponible"}</dd>{valor && <button type="button" onClick={() => void copiar(valor, etiqueta)}>Copiar {etiqueta}</button>}</div>;
+              })}</dl>}
               {medioSeleccionado.modalidad === "caja_unsch" && <p>{medioSeleccionado.instrucciones || "No disponible"}</p>}
               <ol className={styles.instrucciones}><li>Realiza el pago usando solo los datos oficiales mostrados.</li><li>Guarda el número de operación entregado por el medio.</li><li>Continúa para registrar la operación y adjuntar el comprobante.</li></ol>
               {monto != null && <p className={styles.aviso}>El pago debe realizarse por el monto exacto de S/ {new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2 }).format(Number(monto))}.</p>}

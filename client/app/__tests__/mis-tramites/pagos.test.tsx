@@ -53,7 +53,7 @@ test("muestra errores del servidor cuando iniciar pago no está permitido", asyn
 
 test("muestra QR oficial e instrucciones, y copia datos de cuenta por teclado", async () => {
   const user = userEvent.setup();
-  const escribir = jest.fn().mockResolvedValue(undefined);
+  const escribir = jest.fn(async (_texto: string): Promise<void> => undefined);
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: escribir } });
   global.fetch = jest.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
