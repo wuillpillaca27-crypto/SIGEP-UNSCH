@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -8,16 +8,27 @@ import Boton from "./ui/Boton";
 import styles from "./MediosPago.module.css";
 
 type Pago = { id: number; monto: string; modalidad: string | null; numeroOperacion: string | null; estado: string; comprobanteNombre: string | null; historial?: { estadoDespues: string; motivo: string | null; creadoEn: string }[] };
-type Medio = { modalidad: string; disponible: boolean; mensaje?: string; qrDisponible?: boolean; titular?: string | null; telefono?: string | null; alias?: string | null; banco?: string | null; numeroCuenta?: string | null; cci?: string | null; instrucciones?: string | null };
+type Medio = { modalidad: string; habilitado?: boolean; disponible: boolean; mensaje?: string; qrDisponible?: boolean; titular?: string | null; telefono?: string | null; alias?: string | null; banco?: string | null; numeroCuenta?: string | null; cci?: string | null; instrucciones?: string | null };
 type Configuracion = { requerido: boolean; monto: string | null; nombreTramite?: string; programa?: string };
 const medios = [
-  { id: "yape", nombre: "Yape", icono: "▣", descripcion: "Pago con billetera móvil" },
-  { id: "plin", nombre: "Plin", icono: "▣", descripcion: "Pago con billetera móvil" },
-  { id: "transferencia_bancaria", nombre: "Transferencia bancaria", icono: "▤", descripcion: "Transferencia a cuenta institucional" },
-  { id: "caja_unsch", nombre: "Pago en Caja UNSCH", icono: "▥", descripcion: "Pago según instrucciones de Caja" },
+  { id: "yape", nombre: "Yape", descripcion: "Paga fácilmente desde tu celular." },
+  { id: "plin", nombre: "Plin", descripcion: "Realiza tu pago de forma rápida y segura." },
+  { id: "transferencia_bancaria", nombre: "Transferencia Bancaria", descripcion: "Desde tu banco favorito." },
+  { id: "caja_unsch", nombre: "Pago en Caja UNSCH", descripcion: "En la caja de la Universidad." },
 ];
 const estados: Record<string, string> = { pendiente_pago: "Pendiente de pago", pendiente_validacion: "Pendiente de validación", en_revision: "Pendiente de validación", observado: "Observado", aprobado: "Aprobado", rechazado: "Rechazado", anulado: "Anulado", reembolsado: "Reembolsado" };
 const nombres = Object.fromEntries(medios.map((m) => [m.id, m.nombre]));
+const dinero = (monto: string | number) => new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(monto));
+
+function IconoMedio({ tipo, className = "" }: { tipo: string; className?: string }) {
+  if (tipo === "yape") return <span className={`${className} ${styles.logoYape}`}>yape</span>;
+  if (tipo === "plin") return <span className={`${className} ${styles.logoPlin}`}>plin</span>;
+  const banco = tipo === "transferencia_bancaria";
+  return <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+    {banco ? <><path d="m8 21 24-13 24 13v5H8v-5Z" fill="currentColor"/><path d="M12 30h40M11 54h42M16 31v19m11-19v19m10-19v19m11-19v19" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></>
+      : <><rect x="6" y="16" width="52" height="33" rx="3" stroke="currentColor" strokeWidth="5"/><path d="M11 23h42M12 42h9m22 0h9" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/><circle cx="32" cy="33" r="8" stroke="currentColor" strokeWidth="4"/></>}
+  </svg>;
+}
 
 export default function MediosPago({ solicitudId }: { solicitudId: number }) {
   const router = useRouter();
@@ -53,6 +64,16 @@ export default function MediosPago({ solicitudId }: { solicitudId: number }) {
   }, [solicitudId]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void cargar(); }, [cargar]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => {
+    if (!modalidad) {
+      const primeroActivo = medios.find(({ id }) => disponibles.some((medio) => medio.modalidad === id && medio.disponible));
+      if (primeroActivo) setModalidad(primeroActivo.id);
+    }
+  }, [disponibles, modalidad]);
+  useEffect(() => {
+    if (paso === 2) document.getElementById(`comprobante-${solicitudId}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }, [paso, solicitudId]);
 
   async function continuar() {
     if (!medioSeleccionado?.disponible) { setError("Selecciona un medio de pago disponible."); return; }
@@ -96,65 +117,82 @@ export default function MediosPago({ solicitudId }: { solicitudId: number }) {
 
   return <section className={styles.pagina} aria-labelledby={`medios-${solicitudId}`}>
     <header className={styles.cabecera}>
-      <div className={styles.silueta} aria-hidden="true">⌂</div>
-      <div><span aria-hidden="true" className={styles.iconoTitulo}>▣</span><h1 id={`medios-${solicitudId}`}>Medios de Pago</h1><p>Selecciona el método de pago para tu trámite de {nombreTramite}</p></div>
+      <span className={styles.iconoTitulo}><IconoMedio tipo="caja_unsch" /></span>
+      <div><h1 id={`medios-${solicitudId}`}>Medios de Pago</h1><p>Selecciona el método de pago para tu trámite de <strong>{nombreTramite}</strong>.</p></div>
+      <svg className={styles.silueta} viewBox="0 0 260 90" aria-hidden="true"><path d="M12 75h236M24 75V43h16v32m8-32h20v32m10-32h20v32m10-32h20v32m10-32h20v32m10-32h20v32m10-32h16v32M16 43l104-30 104 30M96 13V5h48v8m-24-1V0m-8 5h16M32 39h185" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m116 14-12 22h26l-12-22Zm0 4v14m-6-7h13" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
     </header>
-    <div className={styles.cuerpo}>
-      <div className={styles.contenido}>
-        <ol className={styles.tarjetas} aria-label="Medios de pago disponibles">{medios.map((medio) => {
-          const info = disponibles.find((item) => item.modalidad === medio.id);
-          const seleccionado = modalidad === medio.id;
-          return <li key={medio.id}><button type="button" className={`${styles.tarjeta} ${seleccionado ? styles.seleccionada : ""}`} aria-pressed={seleccionado} disabled={!info?.disponible} onClick={() => { setModalidad(medio.id); setError(""); }}>
-            <span className={styles.iconoMedio} aria-hidden="true">{medio.icono}</span><strong>{medio.nombre}</strong><span>{info?.disponible ? medio.descripcion : "No disponible"}</span>
-            {seleccionado && <span className={styles.check} aria-label="Seleccionado">✓</span>}{info?.disponible && !seleccionado && <span>Seleccionar</span>}
-          </button></li>;
-        })}</ol>
 
-        <div className={styles.detalleResumen}>
-          <div className={styles.detalle}>
-            <h2>Detalles del medio</h2>
-            {!medioSeleccionado && <p>Selecciona un medio disponible para consultar sus datos oficiales.</p>}
-            {medioSeleccionado && <>
-              <h3>{nombres[medioSeleccionado.modalidad]}</h3>
-              {medioSeleccionado.qrDisponible && ["yape", "plin"].includes(medioSeleccionado.modalidad) && <div className={styles.qr}>
-                {/* El QR requiere la cookie de sesión en esta ruta privada. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${API_URL}/pagos/medios/${medioSeleccionado.modalidad}/qr`} alt={`Código QR oficial de ${nombres[medioSeleccionado.modalidad]}`} width={190} height={190} />
-                <Boton variante="secundario" type="button" onClick={() => void descargarQr(medioSeleccionado.modalidad)}>Descargar QR</Boton>
-              </div>}
+    <ul className={styles.tarjetas} aria-label="Medios de pago disponibles">{medios.map((medio) => {
+      const info = disponibles.find((item) => item.modalidad === medio.id);
+      const seleccionado = modalidad === medio.id;
+      return <li key={medio.id}><button type="button" className={`${styles.tarjeta} ${seleccionado ? styles.seleccionada : ""}`} aria-pressed={seleccionado} disabled={!info?.disponible} onClick={() => { setModalidad(medio.id); setError(""); }}>
+        {seleccionado && <span className={styles.check} aria-label="Seleccionado">✓</span>}
+        <IconoMedio tipo={medio.id} className={`${styles.iconoMedio} ${styles[`icono-${medio.id}`]}`} />
+        <strong>{medio.nombre}</strong><span className={styles.descripcion}>{info?.disponible ? medio.descripcion : "Medio no disponible"}</span>
+        {info && !info.disponible && <span className={styles.datoFaltante}>Medio no disponible</span>}
+        <span className={`${styles.botonSeleccionar} ${seleccionado ? styles.botonSeleccionado : ""}`}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M3 8h14m-11 4h3"/></svg>Seleccionar</span>
+      </button></li>;
+    })}</ul>
+
+    {medioSeleccionado && <div className={styles.panelPago}>
+      <header className={styles.detalleCabecera}><span className={styles.miniIcono}><IconoMedio tipo={medioSeleccionado.modalidad} /></span><h2>Pago con {nombres[medioSeleccionado.modalidad]}</h2></header>
+      <div className={styles.detalleResumen}>
+        <div className={styles.detalle}>
+          <div className={styles.recursoMedio}>
+            <div className={styles.qrColumna}>
+              {medioSeleccionado.qrDisponible && ["yape", "plin"].includes(medioSeleccionado.modalidad) ? <>
+                <div className={styles.qr}>
+                  {/* El QR requiere la cookie de sesión en esta ruta privada. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`${API_URL}/pagos/medios/${medioSeleccionado.modalidad}/qr`} alt={`Código QR oficial de ${nombres[medioSeleccionado.modalidad]}`} width={190} height={190} />
+                </div>
+                <Boton variante="secundario" type="button" className={styles.descargar} onClick={() => void descargarQr(medioSeleccionado.modalidad)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 14v3h14v-3"/></svg>Descargar QR</Boton>
+              </> : ["yape", "plin"].includes(medioSeleccionado.modalidad) && !medioSeleccionado.telefono ? <p className={styles.datoFaltante}>Medio no disponible</p> : null}
               {medioSeleccionado.modalidad === "transferencia_bancaria" && <dl className={styles.datosCuenta}>
-                {[["Banco", medioSeleccionado.banco], ["Cuenta", medioSeleccionado.numeroCuenta], ["CCI", medioSeleccionado.cci], ["Titular", medioSeleccionado.titular]].map(([k, v]) => {
-                  const valor = typeof v === "string" ? v : "";
-                  const etiqueta = String(k);
-                  return <div key={etiqueta}><dt>{etiqueta}</dt><dd>{valor || "No disponible"}</dd>{valor && <button type="button" onClick={() => void copiar(valor, etiqueta)}>Copiar {etiqueta}</button>}</div>;
-                })}
+                {[ ["Banco", medioSeleccionado.banco], ["Cuenta", medioSeleccionado.numeroCuenta], ["CCI", medioSeleccionado.cci], ["Titular", medioSeleccionado.titular] ].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || <span className={styles.datoFaltante}>Medio no disponible</span>}</dd>{v && <button type="button" onClick={() => void copiar(String(v), String(k))}>Copiar {k}</button>}</div>)}
               </dl>}
-              {["yape", "plin"].includes(medioSeleccionado.modalidad) && <dl className={styles.datosCuenta}>{[["Titular", medioSeleccionado.titular], ["Número", medioSeleccionado.telefono], ["Alias", medioSeleccionado.alias]].map(([k, v]) => {
-                const valor = typeof v === "string" ? v : "";
-                const etiqueta = String(k);
-                return <div key={etiqueta}><dt>{etiqueta}</dt><dd>{valor || "No disponible"}</dd>{valor && <button type="button" onClick={() => void copiar(valor, etiqueta)}>Copiar {etiqueta}</button>}</div>;
-              })}</dl>}
-              {medioSeleccionado.modalidad === "caja_unsch" && <p>{medioSeleccionado.instrucciones || "No disponible"}</p>}
-              <ol className={styles.instrucciones}><li>Realiza el pago usando solo los datos oficiales mostrados.</li><li>Guarda el número de operación entregado por el medio.</li><li>Continúa para registrar la operación y adjuntar el comprobante.</li></ol>
-              {monto != null && <p className={styles.aviso}>El pago debe realizarse por el monto exacto de S/ {new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2 }).format(Number(monto))}.</p>}
-            </>}
-            {error && <p role="alert" className={styles.error}>{error}</p>}
-            {mensaje && <p role="status" className={styles.exito}>{mensaje}</p>}
-            <div className={styles.acciones}><Boton type="button" variante="secundario" onClick={() => router.push("/mis-tramites/solicitudes")}>Cancelar</Boton><Boton type="button" cargando={ocupado} disabled={!medioSeleccionado?.disponible || estadoPago === "aprobado"} onClick={() => void continuar()}>Continuar</Boton></div>
+              {["yape", "plin"].includes(medioSeleccionado.modalidad) && <dl className={styles.datosCuenta}>
+                {[ ["Titular", medioSeleccionado.titular], ["Número", medioSeleccionado.telefono], ["Alias", medioSeleccionado.alias] ].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || <span className={styles.datoFaltante}>Medio no disponible</span>}</dd>{v && <button type="button" onClick={() => void copiar(String(v), String(k))}>Copiar {k}</button>}</div>)}
+              </dl>}
+              {medioSeleccionado.modalidad === "caja_unsch" && <p className={styles.datosCaja}>{medioSeleccionado.instrucciones || <span className={styles.datoFaltante}>Medio no disponible</span>}</p>}
+            </div>
+            <div className={styles.instruccionColumna}>
+              <h3><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-8h.01"/></svg>Instrucciones</h3>
+              {medioSeleccionado.instrucciones && medioSeleccionado.modalidad !== "caja_unsch" && <p className={styles.instruccionConfigurada}>{medioSeleccionado.instrucciones}</p>}
+              <ol className={styles.instrucciones}><li>Abre {medioSeleccionado.modalidad === "transferencia_bancaria" ? "la aplicación o banca digital de tu entidad" : medioSeleccionado.modalidad === "caja_unsch" ? "la caja de la Universidad" : `tu aplicación de ${nombres[medioSeleccionado.modalidad]}`}.</li><li>Usa únicamente el dato oficial configurado en este medio y realiza el pago por el monto indicado.</li><li>Confirma la operación y conserva el comprobante para adjuntarlo.</li></ol>
+              {monto != null && <p className={styles.aviso}><span aria-hidden="true">!</span><span><strong>Importante:</strong> El pago debe realizarse por el monto exacto de S/ {dinero(monto)}.</span></p>}
+            </div>
           </div>
-          <aside className={styles.resumen} aria-label="Resumen del pago">
-            <h2>Resumen del pago</h2><dl><dt>Estudiante</dt><dd>{nombreEstudiante}</dd><dt>Trámite</dt><dd>{nombreTramite}</dd><dt>Programa</dt><dd>{configurado?.programa ?? solicitud?.programa.nombre ?? "Consultando"}</dd><dt>Monto</dt><dd>{monto == null ? "No disponible" : `S/ ${new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2 }).format(Number(monto))}`}</dd><dt>Medio de pago</dt><dd>{medioSeleccionado ? nombres[medioSeleccionado.modalidad] : pago?.modalidad ? nombres[pago.modalidad] : "Por seleccionar"}</dd><dt>Estado</dt><dd><span className={estadoClass}>{estados[estadoPago] ?? estadoVisible(estadoPago)}</span></dd></dl>
-          </aside>
-        </div>
-
-        {paso === 2 && pago && ["pendiente_pago", "observado"].includes(pago.estado) && <form className={styles.formulario} onSubmit={(e) => void enviar(e)}>
-          <h2>Registrar operación y comprobante</h2>
-          <label>Número de operación<input value={operacion} onChange={(e) => setOperacion(e.target.value)} maxLength={100} required /></label>
-          <label>Comprobante (PDF, JPG o PNG, hasta 10 MB)<input type="file" accept="application/pdf,image/jpeg,image/png" required onChange={(e: ChangeEvent<HTMLInputElement>) => setArchivo(e.target.files?.[0])} /></label>
           {error && <p role="alert" className={styles.error}>{error}</p>}
-          <Boton type="submit" cargando={ocupado} disabled={!archivo || !operacion.trim()}>Enviar a Tesorería</Boton>
-        </form>}
+          {mensaje && <p role="status" className={styles.exito}>{mensaje}</p>}
+        </div>
+        <aside className={styles.resumen} aria-label="Resumen del pago">
+          <h2>Resumen del Pago</h2><dl>
+            <div><dt><span aria-hidden="true">♟</span>Estudiante</dt><dd>{nombreEstudiante}</dd></div>
+            <div><dt><span aria-hidden="true">▤</span>Trámite</dt><dd>{nombreTramite}</dd></div>
+            <div><dt><span aria-hidden="true">▣</span>Programa</dt><dd>{configurado?.programa ?? solicitud?.programa.nombre ?? "Consultando"}</dd></div>
+            <div><dt><span aria-hidden="true">S/</span>Monto</dt><dd>{monto == null ? "No disponible" : `S/ ${dinero(monto)}`}</dd></div>
+            <div><dt><span aria-hidden="true">◉</span>Medio de pago</dt><dd>{nombres[medioSeleccionado.modalidad]}</dd></div>
+            <div className={styles.estadoFila}><dt><span aria-hidden="true">⌛</span>Estado</dt><dd><span className={`${styles.estado} ${styles[`estado-${estadoPago}`]}`}>{estados[estadoPago] ?? estadoVisible(estadoPago)}</span></dd></div>
+          </dl>
+        </aside>
       </div>
+    </div>}
+
+    {paso === 2 && pago && ["pendiente_pago", "observado"].includes(pago.estado) && <form id={`comprobante-${solicitudId}`} className={styles.formulario} onSubmit={(e) => void enviar(e)}>
+      <h2>Subir comprobante</h2>
+      <label>Número de operación<input value={operacion} onChange={(e) => setOperacion(e.target.value)} maxLength={100} required /></label>
+      <label>Comprobante (PDF, JPG o PNG, hasta 10 MB)<input type="file" accept="application/pdf,image/jpeg,image/png" required onChange={(e: ChangeEvent<HTMLInputElement>) => setArchivo(e.target.files?.[0])} /></label>
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      <Boton type="submit" cargando={ocupado} disabled={!archivo || !operacion.trim()}>Enviar a Tesorería</Boton>
+    </form>}
+
+    <div className={styles.acciones}>
+      <Boton type="button" variante="secundario" className={styles.cancelar} onClick={() => router.push("/mis-tramites/solicitudes")}>‹ <span>Cancelar</span></Boton>
+      <Boton type="button" aria-label="Continuar" cargando={ocupado} disabled={!medioSeleccionado?.disponible || estadoPago === "aprobado"} onClick={() => {
+        if (paso === 2) document.getElementById(`comprobante-${solicitudId}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        else void continuar();
+      }}><span>Continuar</span> →</Boton>
     </div>
     <p className={styles.srOnly} role="status" aria-live="polite">{anuncio}</p>
   </section>;
