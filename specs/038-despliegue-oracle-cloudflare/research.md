@@ -1,68 +1,49 @@
-# Investigación de despliegue Oracle A1 y Cloudflare Tunnel
+# Investigación y decisiones registradas para el despliegue AWS
 
 **Fecha**: 2026-12-06  
-**Alcance**: decisiones de arquitectura y operación para la spec 038; no constituye autorización para crear infraestructura ni habilitar cargos.
+**Uso**: conservar razones de selección y contrastar los datos de cuenta con documentación oficial; no autoriza crear cargos ni cambiar el Free plan.
 
-## Decisiones
+## AWS Free plan y región
 
-### Perfil y sistema operativo
+- **Decisión aplicada**: nueva cuenta Free plan en `us-east-2` (Ohio), con USD 100 de crédito inicial y periodo de hasta seis meses, limitado además por el agotamiento del crédito. Oracle se descartó porque la tarjeta débito fue rechazada; Azure for Students y hardware institucional quedan como alternativas.
+- **Verificación oficial**: la documentación de AWS describe USD 100 iniciales y hasta USD 100 adicionales por actividades, y un plan gratuito de seis meses o hasta agotar el crédito, lo que ocurra primero. La cuenta usada tiene USD 100 iniciales; los créditos adicionales no se presuponen. AWS muestra `t8i.small` como elegible dentro de los tipos EC2 indicados para Free Tier.
+- **Implicación de costos**: el plan Free no debe tratarse como recurso permanentemente gratuito. AWS informa que cómputo EC2 no se factura en estado detenido, pero el volumen EBS persiste y puede seguir consumiendo crédito/costo; por eso se usa AWS Budgets y se detiene cuando no se requiere.
+- **Fuentes**: [AWS EC2 Free Tier](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html), [AWS Free Tier plans](https://docs.aws.amazon.com/en_en/awsaccountbilling/latest/aboutv2/free-tier.html), [EC2 lifecycle and billing](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html).
 
-- **Decisión**: apuntar a una VM A1 con máximo de 2 OCPU y 12 GB de RAM; comprobar cuota de tenancy y disponibilidad de la región antes de provisionar. Usar Ubuntu Server LTS ARM64 que esté disponible como imagen compatible en OCI.
-- **Motivo**: Oracle documenta para tenencias Always Free una asignación A1 equivalente a 2 OCPU y 12 GB de memoria; la región/cuota puede impedir crear la VM. Ubuntu Server publica soporte de arquitectura ARM64.
-- **Alternativas**: ampliar recursos o migrar a otra forma. Se descartan sin aprobación explícita porque pueden generar cargos o cambiar el alcance.
-- **Fuente**: [OCI Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm), [Ubuntu Server for ARM](https://ubuntu.com/download/server/arm).
+## Capacidad de la VM y sistema operativo
 
-### Límites de Compose y presupuesto de recursos
+- **Decisión aplicada**: EC2 `t8i.small` con 2 vCPU/2 GiB, x86_64, Ubuntu 24.04 LTS, gp3 de 30 GB y swap de 4 GB; Docker 29 con Compose.
+- **Razón**: ese tamaño encaja en el crédito disponible y en el conjunto de tipos elegibles del Free plan de la cuenta usada; `t3.medium` no está disponible en el plan gratuito. El caso de uso es una demostración de bajo volumen, no la equivalencia de la prueba histórica de concurrencia.
+- **Fuentes**: [AWS T8i](https://aws.amazon.com/ec2/instance-types/t8i/), [AWS EC2 Free Tier usage](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html).
 
-- **Decisión**: establecer una configuración de producción específica para el perfil A1 con una réplica de API y un proceso Node por réplica como punto de partida; reducir `SIGEP_DB_POOL`, `SIGEP_PGBOUNCER_POOL` y máximo de clientes de acuerdo con el total de procesos y el presupuesto de conexiones PostgreSQL. Definir límites explícitos de CPU/memoria por contenedor y verificar suma, margen del sistema operativo y salud bajo humo.
-- **Motivo**: el Compose ya soporta variables de réplica/proceso y PgBouncer; valores actuales como 2×2 procesos, pool 40 y 400 clientes están dirigidos a un perfil mayor. Compose documenta límites `cpus` y `memory` por servicio. Una OCPU no debe asumirse como un núcleo de ejecución ilimitado para este balanceo.
-- **Alternativas**: conservar el escalado grande o automatizar escalado horizontal. Se descartan para una VM única de bajo presupuesto y porque la spec prohíbe rediseñar arquitectura.
-- **Fuente**: [Docker Compose Deploy Specification](https://docs.docker.com/reference/compose-file/deploy/).
+## Llave y seguridad de red
 
-### Imágenes ARM64 y fijación de versión
+- **Decisión aplicada**: llave privada ed25519 creada localmente e importada a EC2; nunca descargarla desde AWS ni guardarla en Git. Una regla inbound permite TCP 22 solo desde IPv4 administrativa `/32`; no se habilitan 80, 443, 5432 o 6379.
+- **Operación de cambio IP**: la IPv4 actual del administrador se consulta mediante `curl https://checkip.amazonaws.com`; actualizar la regla a esa IPv4 con `/32`. AWS no permite cambiar el tipo de origen de IPv4 a IPv6 al editar una regla: borrar la regla y crear otra con el tipo correcto.
+- **Fuentes**: [AWS security group rules](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/changing-security-group.html), [AWS security group best practice](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html).
 
-- **Decisión**: conservar las versiones existentes cuando sean compatibles con ARM64 (`node:24-alpine`, `postgres:18.7`, `redis:8-alpine`, `nginx:1.29-alpine`, Alpine para la imagen propia de PgBouncer); sustituir cada etiqueta móvil `latest` de Prometheus, Grafana y exportadores por versión fija compatible. Incorporar una versión fija de `cloudflare/cloudflared`. Registrar digest multi-arch o usar `platform: linux/arm64` donde corresponda. Comprobar manifiestos antes de aceptar cada etiqueta.
-- **Motivo**: la inspección de Compose encontró etiquetas `latest` en Prometheus, exporters y Grafana; los Dockerfiles ya emplean Node 24 y Alpine. Cloudflare documenta ejecutar `cloudflared` como contenedor y Docker Hub publica etiquetas versionadas multi-arquitectura; el soporte debe validarse para el conjunto fijado, no inferirse del nombre de etiqueta.
-- **Alternativas**: actualizar versiones mayores en esta misma entrega o dejar tags flotantes. Se descartan para reducir cambios de runtime y evitar despliegues no reproducibles.
-- **Fuente**: [Cloudflare Tunnel setup](https://developers.cloudflare.com/tunnel/get-started/), [cloudflared image tags](https://hub.docker.com/r/cloudflare/cloudflared/tags), [Prometheus image tags](https://hub.docker.com/r/prom/prometheus/tags), [Grafana OSS image tags](https://hub.docker.com/r/grafana/grafana-oss/tags).
+## Cloudflare Quick Tunnel
 
-### Publicación por túnel
+- **Decisión aplicada**: el contenedor `cloudflare/cloudflared:2026.10.0` usa red de host, reinicio `unless-stopped` y publica el servicio existente en `http://localhost:8080` a través de HTTPS de Cloudflare. No usa token en este modo.
+- **Consecuencia**: el hostname `trycloudflare.com` es temporal y se obtiene de los logs después de iniciar. El operador actualiza `SIGEP_ORIGEN_PUBLICO` en el `.env.prod` local cuando cambia. El reinicio no debe considerarse con dirección estable.
+- **Mejora futura**: túnel con nombre y dominio propio; solo esa modalidad usa `TUNNEL_TOKEN` desde `deploy/.env.prod`/GitHub Secrets.
+- **Fuente**: [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). AWS permite configurar el túnel sin publicar puertos HTTP/HTTPS de entrada.
 
-- **Decisión**: el modo estable usa un túnel nombrado administrado por la institución y servicio HTTP interno del Compose; el token se inyecta desde `deploy/.env.prod`. Quick Tunnel se mantiene como procedimiento temporal y separado, sin token de túnel persistente y sin considerarse canal de producción. No se publican ports del túnel, base de datos o Redis en el host.
-- **Motivo**: Cloudflare documenta que el túnel nombrado mapea hostname público a un servicio local y se ejecuta con token. Quick Tunnels generan hostname temporal, cambiante, sin disponibilidad garantizada y orientado a pruebas.
-- **Alternativas**: exponer directamente Nginx en puertos 80/443 o usar Quick Tunnel como URL estable. Se descartan por requisito y seguridad.
-- **Fuente**: [Cloudflare Tunnel get started](https://developers.cloudflare.com/tunnel/get-started/), [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+## Presupuesto de recursos
 
-### Secretos y credenciales
+- **Decisión aplicada**: `SIGEP_API_REPLICAS=1`, `SIGEP_API_PROCESOS=1`, `SIGEP_DB_POOL=5`, `SIGEP_PGBOUNCER_POOL=15`, `SIGEP_PGBOUNCER_MAX_CLIENTES=100`, `SIGEP_CACHE_TTL=60`, `SIGEP_CACHE_SESION_TTL=15`, `SIGEP_PUERTO_HTTP=8080`, `SIGEP_RESPALDO_CADA_SEGUNDOS=86400`.
+- **Construcción**: `COMPOSE_PARALLEL_LIMIT=1`, `tmux`, compilar primero API y luego cliente; esto evita picos simultáneos de memoria.
+- **Observabilidad**: el perfil Prometheus/Grafana queda deshabilitado en 2 GiB para dejar memoria al portal, API, DB y caché.
+- **Estado verificado**: Compose reportó todos los servicios saludables; migraciones terminaron con salida 0.
 
-- **Decisión**: mantener `deploy/.env.prod` local con permisos de usuario restringidos, ignorado por Git. El script de generación crea solo secretos que el operador puede producir localmente; el token Cloudflare y cualquier credencial institucional se entregan manualmente fuera del repositorio. Para CI, usar GitHub Secrets y nunca imprimir variables sensibles. En modo producción, conservar desactivada la siembra demo.
-- **Motivo**: ya existen el generador local, una plantilla no secreta y un control de cuentas demo en el verificador.
-- **Alternativas**: almacenar secretos en Compose, archivos versionados, imágenes o argumento de proceso. Se descartan porque aumentan filtración por Git, inspección de imagen o listado de procesos.
+## Secretos y datos demo
 
-### Respaldo y recuperación
+- **Decisión aplicada**: generar claves en el servidor con `openssl`; `deploy/.env.prod` modo `600`. Variables sensibles verificadas como valores locales: `POSTGRES_PASSWORD`, `SIGEP_JWT_SECRET`, `GRAFANA_ADMIN_PASSWORD`.
+- **Demo**: `sembrar-demo.js` se ejecutó en contenedor temporal compartiendo red con PostgreSQL mediante `--network container:sigep-postgres-1`; el script no fue editado. `~/sigep-cuentas` en el servidor queda con directorio `700` y archivo `600`.
+- **Producción institucional**: crear una herramienta `crear-administrador` que genere una cuenta única con contraseña aleatoria, separada del seed demo.
 
-- **Decisión provisional para planificación**: conservar el `pg_dump` diario y su rotación de siete días; copiarlo a un destino institucional separado de la VM, disponible sin contratación nueva, y ensayar restauración en una instancia aislada. La UNSCH debe proporcionar el destino y credenciales operativas; no se marca como decisión confirmada ni se despliega hasta recibirlos. El respaldo en disco local es una copia temporal y no satisface por sí sola el objetivo de recuperación ante pérdida de VM.
-- **Motivo**: el servicio Compose actual guarda `deploy/respaldos/` en el mismo host; la documentación ya recomienda copiar fuera del servidor. La recuperación necesita una falla independiente del host.
-- **Alternativas**: solo disco local (insuficiente para pérdida de la VM), o almacenamiento externo contratado (requiere autorización explícita de costos).
+## Capacidad y límites de interpretación
 
-### Instalación y actualizaciones
-
-- **Decisión**: un script Bash idempotente será el camino principal de instalación/actualización. Debe revisar prerrequisitos/secrets, verificar fuente de código, crear/actualizar servicios, aplicar migraciones con `prisma migrate deploy`, esperar salud, ejecutar verificación y detenerse en el primer fallo. No ejecutará `db push`, reset, `down --volumes` ni rollback destructivo.
-- **Motivo**: permite operar en Ubuntu sin cambiar la arquitectura y cumple el requisito de no borrar volúmenes. La migración automática de Compose existente puede conservarse pero el runbook deja explícita su orden y diagnóstico.
-- **Alternativas**: CD SSH automático como camino obligatorio. Se mantiene opcional, con aprobación del entorno `produccion`, porque la institución controla acceso y credenciales.
-
-### Verificación, capacidad y CI
-
-- **Decisión**: extender el verificador existente con comprobaciones HTTP de la raíz, `/api/salud`, página de acceso, `/metrics`, `/api-docs` y Grafana; agregar un perfil k6 breve de URL pública con límites de tasa conservadores. Validar Compose, manifiestos ARM64, ausencia de tags `latest`, endpoints privados, build local y respaldo en CI. Registrar configuración/fecha/recurso, no datos sensibles.
-- **Motivo**: el verificador ya cubre portal, salud, métricas, documentación y demos localmente; CI de producción ya compone el stack y prueba un respaldo. Se requiere completar el chequeo público y las imágenes ARM64.
-- **Alternativas**: usar el benchmark de 15k–20k como aceptación del servidor A1 o ejecutar pruebas agresivas en producción. Se descartan; solo se reportará lo medido en humo con baja concurrencia.
-
-## Decisiones que se difieren a la implementación
-
-- Seleccionar versiones exactas y digests de todas las imágenes, validando con `docker buildx imagetools inspect` o el equivalente disponible y smoke local ARM64/emulación si no hay host ARM64.
-- Medir consumo real del stack e iterar límites de CPU/RAM; los límites no se fijan sin observar build, arranque, memoria estable y humo.
-- El destino institucional de respaldos y CIDR SSH exacto son datos proporcionados por operadores de la UNSCH; no deben inventarse ni bloquear la especificación de interfaces.
-
-## Resumen de incógnitas
-
-No quedan decisiones de arquitectura sin alternativa razonable. Hay dos datos operativos que deben proporcionar los responsables antes de la puesta en producción: destino institucional de copia fuera de VM y CIDR(s) administrativo(s) para SSH. Su ausencia bloquea el despliegue real, no el diseño ni la validación local.
+- **Hechos de aceptación recibidos**: página principal HTTP 200 por `localhost:8080` y por la URL pública; `/metrics` HTTP 404; migraciones y health checks correctos.
+- **Pendiente**: no se recibió aún informe ni cifras de k6 de esta instancia. Hasta recibirlo, no publicar solicitudes/s, p95, error rate ni equivalencia de usuarios; si no hubo corrida, marcar capacidad del servidor como no medida.
+- El dato 15 000–20 000 personas corresponde a otro hardware y se conserva como referencia separada, nunca como resultado de esta EC2.

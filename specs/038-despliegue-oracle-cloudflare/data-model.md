@@ -1,50 +1,53 @@
-# Modelo operativo: despliegue en Oracle Cloud
+# Modelo de operación: instancia de demostración AWS
 
-La spec no introduce tablas Prisma ni cambia el modelo de negocio. Este documento describe las entidades operativas que deben quedar configuradas o registradas para desplegar y recuperar el servicio.
+No se añade ni modifica un modelo de datos de SIGEP. Las entidades siguientes representan configuración de operación y evidencias para el servidor real.
 
-## Entidades
+## Entidades y campos
 
-Los nombres `Entidad.campo` siguientes son las referencias canónicas para restricciones que deben implementarse o validarse en configuración, scripts y verificaciones. No representan nuevas columnas Prisma.
+### Cuenta AWS y plan
 
-### Instancia de producción
+- **Campos**: `CuentaAWS.plan`, `CuentaAWS.creditoInicialUsd`, `CuentaAWS.fechaInicio`, `CuentaAWS.fechaFinEstimada`, `CuentaAWS.region`, `CuentaAWS.budgetAlert`.
+- **Valores actuales**: Free plan nuevo; USD 100 crédito inicial; periodo de hasta seis meses o hasta agotar crédito; región `us-east-2`; alerta de presupuesto configurada.
+- **Restricciones**: no convertir a Paid ni aceptar cargos sin autorización de la UNSCH; no asumir créditos promocionales adicionales.
 
-- **Propósito**: identificar el servidor donde corre el stack.
-- **Campos**: `Instancia.shape`, `Instancia.ocpu`, `Instancia.memoryGb`, `Instancia.architecture`, `Instancia.osRelease`, `Instancia.bootStorageGb`, `Instancia.region`.
-- **Restricciones**: `Instancia.architecture` es ARM64; `Instancia.ocpu` ≤ 2 y `Instancia.memoryGb` ≤ 12 para Always Free; `Instancia.region` debe tener cuota/capacidad verificada; `Instancia.shape` y `Instancia.bootStorageGb` no deben provocar cargos no aprobados.
-- **Relaciones**: ejecuta una o más versiones del Despliegue y produce respaldos e informes de capacidad.
+### Instancia EC2
 
-### Configuración de despliegue
+- **Campos**: `InstanciaAWS.instanceType`, `InstanciaAWS.vcpu`, `InstanciaAWS.memoryGiB`, `InstanciaAWS.architecture`, `InstanciaAWS.ami`, `InstanciaAWS.region`, `InstanciaAWS.ebsType`, `InstanciaAWS.ebsSizeGiB`, `InstanciaAWS.swapGiB`, `InstanciaAWS.state`.
+- **Valores actuales**: `t8i.small`, 2 vCPU, 2 GiB, x86_64, Ubuntu 24.04 LTS, `us-east-2`, gp3 de 30 GiB, swap 4 GiB.
+- **Ciclo**: `running → stopped → running`; los datos del volumen EBS persisten y la IPv4 pública asignada puede cambiar al iniciar.
 
-- **Propósito**: describir los valores no secretos y el modo operativo del stack.
-- **Campos**: `ConfiguracionDespliegue.apiReplicas`, `ConfiguracionDespliegue.apiProcesses`, `ConfiguracionDespliegue.apiPool`, `ConfiguracionDespliegue.pgBouncerPool`, `ConfiguracionDespliegue.pgBouncerMaxClients`, `ConfiguracionDespliegue.cpuMemoryLimits`, `ConfiguracionDespliegue.imageRefs`, `ConfiguracionDespliegue.publicUrl`, `ConfiguracionDespliegue.tunnelMode`, `ConfiguracionDespliegue.backupFrequency`, `ConfiguracionDespliegue.retentionDays`.
-- **Restricciones**: procesos, pools y `ConfiguracionDespliegue.cpuMemoryLimits` no exceden el presupuesto A1; `ConfiguracionDespliegue.imageRefs` fijan versión/digest ARM64 y no usan `latest`; `ConfiguracionDespliegue.tunnelMode` estable requiere `publicUrl`; el modo rápido es solo demostración; `ConfiguracionDespliegue.retentionDays` vale siete.
-- **Secretos relacionados**: password DB, clave JWT, token túnel y credenciales de destino de respaldo existen solo en archivos protegidos/GitHub Secrets, nunca como atributos publicados o en el historial de despliegue.
+### Llave y regla de ingreso
 
-### Túnel de publicación
+- **Campos**: `AccesoSSH.keyType`, `AccesoSSH.privateKeyLocation`, `ReglaSSH.protocol`, `ReglaSSH.port`, `ReglaSSH.sourceType`, `ReglaSSH.sourceCidr`, `ReglaSSH.updatedAt`.
+- **Restricciones**: tipo ed25519; llave privada solo en equipo administrador; la regla vigente es TCP/22 desde IPv4 `/32`; ningún ingreso web (80/443), DB (5432) ni Redis (6379).
+- Cambiar origen de IPv4 a IPv6 requiere eliminar y crear la regla; el tipo de origen no se convierte mediante edición.
 
-- **Propósito**: mapear hostname público a Nginx interno mediante conexión saliente.
-- **Campos**: `Tunel.mode`, `Tunel.status`, `Tunel.hostname`, `Tunel.localService`, `Tunel.startedAt`.
-- **Restricciones**: `Tunel.mode` es nombrado o rápido; `Tunel.hostname` persistente se usa solo en modo nombrado; `Tunel.localService` apunta al portal/Nginx interno; el token nunca es un campo persistido en logs.
+### Configuración SIGEP
 
-### Ejecución de despliegue
+- **Campos**: `ConfiguracionSIGEP.apiReplicas`, `ConfiguracionSIGEP.apiProcesses`, `ConfiguracionSIGEP.dbPool`, `ConfiguracionSIGEP.pgBouncerPool`, `ConfiguracionSIGEP.pgBouncerMaxClients`, `ConfiguracionSIGEP.cacheTtl`, `ConfiguracionSIGEP.sessionCacheTtl`, `ConfiguracionSIGEP.hostPort`, `ConfiguracionSIGEP.backupSeconds`, `ConfiguracionSIGEP.parallelBuildLimit`, `ConfiguracionSIGEP.observabilityEnabled`.
+- **Valores actuales**: `1`, `1`, `5`, `15`, `100`, `60`, `15`, `8080`, `86400`, `1`, `false` respectivamente.
+- **Restricciones**: los pools deben conservar la relación de capacidad validada por PgBouncer; compilación de un componente a la vez; no activar Prometheus/Grafana con la memoria asignada a esta demostración.
 
-- **Propósito**: dejar evidencia diagnóstica y reproducible sin secretos.
-- **Campos**: `EjecucionDespliegue.sourceRef`, `EjecucionDespliegue.startedAt`, `EjecucionDespliegue.imageRefs`, `EjecucionDespliegue.migrationStatus`, `EjecucionDespliegue.healthStatus`, `EjecucionDespliegue.previousRef`, `EjecucionDespliegue.finalStatus`, `EjecucionDespliegue.sanitizedError`.
-- **Transiciones**: `EjecucionDespliegue.finalStatus` evoluciona `preparando → migrando → verificando → saludable`; ante cualquier fallo, `fallido` con etapa y `sanitizedError`. `EjecucionDespliegue.imageRefs` identifica versiones fijas. No incluir contenido de `.env`, tokens ni credenciales.
+### Túnel temporal
 
-### Respaldo y validación de restauración
+- **Campos**: `TunelCloudflare.mode`, `TunelCloudflare.imageTag`, `TunelCloudflare.networkMode`, `TunelCloudflare.restartPolicy`, `TunelCloudflare.localOrigin`, `TunelCloudflare.publicUrl`, `TunelCloudflare.lastStartedAt`.
+- **Valores actuales**: Quick Tunnel; imagen `cloudflare/cloudflared:2026.10.0`; red `host`; reinicio `unless-stopped`; origen `http://localhost:8080`.
+- **Restricciones**: la URL `trycloudflare.com` no es permanente; se obtiene del log del contenedor y se sincroniza a `SIGEP_ORIGEN_PUBLICO`. El modo actual no usa token. El futuro modo nombrado sí guarda `TUNNEL_TOKEN` solo en `.env.prod` o GitHub Secrets.
 
-- **Propósito**: conservar una copia y comprobar que se puede recuperar.
-- **Campos respaldo**: `Respaldo.createdAt`, `Respaldo.sizeBytes`, `Respaldo.checksum`, `Respaldo.kind`, `Respaldo.localPath`, `Respaldo.remotePath`, `Respaldo.pgDumpStatus`, `Respaldo.remoteCopyStatus`, `Respaldo.retentionDays`.
-- **Campos de ensayo**: `EnsayoRestauracion.at`, `EnsayoRestauracion.isolatedTarget`, `EnsayoRestauracion.backupChecksum`, `EnsayoRestauracion.consistencyChecks`, `EnsayoRestauracion.result`.
-- **Restricciones**: `Respaldo.retentionDays` vale siete para la rotación operativa; `Respaldo.remotePath` queda fuera de la VM y requiere destino UNSCH; no borrar la única copia válida; `EnsayoRestauracion.isolatedTarget` no es producción ni contiene datos de producción identificables.
+### Secretos y credenciales demo
 
-### Informe de humo/capacidad
+- **Campos**: `Secreto.nombre`, `Secreto.ubicacion`, `Secreto.fileMode`, `CredencialDemo.path`, `CredencialDemo.directoryMode`, `CredencialDemo.fileMode`.
+- **Valores actuales**: secretos de base/JWT/Grafana en `deploy/.env.prod`, modo `600`; `~/sigep-cuentas`, directorio `700`, archivo `600`.
+- **Restricciones**: no registrar valores en Git, salida de comandos, logs ni documentación. La llave privada SSH no se almacena junto con los secretos de la aplicación.
+- **Ciclo demo**: el seed se ejecuta en contenedor temporal conectado a la red/namespaces del contenedor PostgreSQL; el script del seed permanece sin modificaciones. Producción requiere una sola cuenta admin nueva creada por herramienta separada.
 
-- **Propósito**: documentar lo que el servidor real soporta.
-- **Campos**: `InformeHumo.checkedAt`, `InformeHumo.publicUrl`, `InformeHumo.concurrency`, `InformeHumo.duration`, `InformeHumo.version`, `InformeHumo.instanceResources`, `InformeHumo.composeLimits`, `InformeHumo.availability`, `InformeHumo.latency`, `InformeHumo.errorRate`, `InformeHumo.interpretationLimits`.
-- **Restricciones**: `InformeHumo.publicUrl` no contiene credenciales; `InformeHumo.concurrency` y `InformeHumo.duration` se limitan al perfil humo autorizado; `InformeHumo.instanceResources` y `InformeHumo.composeLimits` identifican el ensayo; `InformeHumo.interpretationLimits` aclara que no se infiere capacidad 15k–20k en hardware distinto.
+### Evidencia de salud y capacidad
 
-## Relaciones y ciclo operativo
+- **Campos**: `EvidenciaDespliegue.servicesHealthy`, `EvidenciaDespliegue.migrationExitCode`, `EvidenciaDespliegue.localHttpStatus`, `EvidenciaDespliegue.tunnelHttpStatus`, `EvidenciaDespliegue.metricsStatus`, `EvidenciaDespliegue.checkedAt`.
+- **Valores recibidos**: todos los servicios saludables; migración código 0; portal 200 local y por túnel; `/metrics` 404.
+- **Campos k6 pendientes**: `InformeK6.requestsPerSecond`, `InformeK6.p95Ms`, `InformeK6.errorRate`, `InformeK6.duration`, `InformeK6.checkedAt`, `InformeK6.instanceType`, `InformeK6.memoryGiB`.
+- **Restricciones**: si el informe k6 de esta instancia no existe, no se inventan valores ni se atribuye a ella el benchmark 15 000–20 000 de otro hardware.
 
-Una Instancia tiene una Configuración de despliegue activa; una Ejecución instala una referencia sobre esa instancia. La ejecución saludable expone el portal mediante un Túnel. Las ejecuciones pueden producir Respaldo y un Informe de humo. El ensayo de restauración valida un respaldo copiado fuera del host. No existe relación ni duplicación de entidades de aplicación: los datos de usuarios, trámites y pagos permanecen en PostgreSQL ya existente.
+## Relaciones
+
+Una Cuenta AWS contiene una Instancia EC2 en una región. La instancia aplica la Regla SSH, ejecuta la Configuración SIGEP y conecta el portal al público mediante el Túnel Cloudflare. El archivo protegido de credenciales es consumido por los servicios locales y no forma parte de informes. La Evidencia de despliegue y el eventual Informe k6 describen esa instancia concreta.

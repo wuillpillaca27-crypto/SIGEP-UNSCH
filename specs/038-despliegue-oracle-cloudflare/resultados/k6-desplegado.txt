@@ -1,0 +1,13 @@
+
+SIGEP k6 · servidor desplegado (lecturas públicas)
+  Escalón    Peticiones  med (ms)  p95 (ms)  p99 (ms)  Fallos %       429
+  api_5             151     143.0     163.0     193.9      0.00         0
+  api_10            301     141.1     161.2     193.1      0.00         0
+  api_15            901     139.6     160.9     177.1      0.00         0
+  api_30            900     138.5     158.3     177.8     28.89       260
+  portal_2           60     160.8     214.6     438.5      0.00         0
+  portal_5          151     155.5     174.1     211.5      0.00         0
+  portal_10         300     154.1     180.2     190.4      0.00         0
+
+  vus_max: 50 · vus (máx. activos): 5 · iterations: 2764 · http_reqs: 2764
+  http_req_failed: 9.41 % · p95: 166.1 ms · p99: 192.9 ms · dropped_iterations: 0
