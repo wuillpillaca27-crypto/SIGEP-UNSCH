@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { API_URL } from "../lib/constants";
 import { estadoVisible, solicitudes, type Perfil, type Solicitud } from "../grados-titulos/solicitudes-api";
 import Boton from "./ui/Boton";
@@ -21,12 +22,11 @@ const nombres = Object.fromEntries(medios.map((m) => [m.id, m.nombre]));
 const dinero = (monto: string | number) => new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(monto));
 
 function IconoMedio({ tipo, className = "" }: { tipo: string; className?: string }) {
+  if (tipo === "yape" || tipo === "plin") return <Image src={`/pagos/${tipo}.png`} alt={tipo === "yape" ? "Yape" : "Plin"} width={128} height={128} className={`${className} ${styles.logoPago}`} />;
   const banco = tipo === "transferencia_bancaria";
-  const caja = tipo === "caja_unsch";
   return <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
     {banco ? <><path d="m8 21 24-13 24 13v5H8v-5Z" fill="currentColor"/><path d="M12 30h40M11 54h42M16 31v19m11-19v19m10-19v19m11-19v19" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/></>
-      : caja ? <><rect x="8" y="17" width="48" height="31" rx="4" stroke="currentColor" strokeWidth="5"/><path d="M14 24h36M15 41h10m14-8h12" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/><circle cx="44" cy="35" r="4" fill="currentColor"/></>
-        : <><path d="M13 22h38a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V27a5 5 0 0 1 5-5Z" stroke="currentColor" strokeWidth="5"/><path d="M9 31h46m-12 10h7" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/><path d="m23 13 9-6 9 6" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/></>}
+      : <><rect x="6" y="16" width="52" height="33" rx="3" stroke="currentColor" strokeWidth="5"/><path d="M11 23h42M12 42h9m22 0h9" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/><circle cx="32" cy="33" r="8" stroke="currentColor" strokeWidth="4"/></>}
   </svg>;
 }
 
@@ -46,8 +46,7 @@ export default function MediosPago({ solicitudId }: { solicitudId: number }) {
   const [mensaje, setMensaje] = useState("");
   const [anuncio, setAnuncio] = useState("");
   const pago = pagos[0];
-  const mediosActivos = medios.filter(({ id }) => disponibles.some(({ modalidad: clave, habilitado }) => clave === id && habilitado));
-  const medioSeleccionado = disponibles.find((m) => m.modalidad === modalidad && m.habilitado);
+  const medioSeleccionado = disponibles.find((m) => m.modalidad === modalidad);
   const estadoPago = pago?.estado ?? "pendiente_pago";
 
   const cargar = useCallback(async () => {
@@ -68,7 +67,7 @@ export default function MediosPago({ solicitudId }: { solicitudId: number }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (!modalidad) {
-      const primeroActivo = medios.find(({ id }) => disponibles.some((medio) => medio.modalidad === id && medio.habilitado));
+      const primeroActivo = medios.find(({ id }) => disponibles.some((medio) => medio.modalidad === id && medio.disponible));
       if (primeroActivo) setModalidad(primeroActivo.id);
     }
   }, [disponibles, modalidad]);
@@ -123,17 +122,17 @@ export default function MediosPago({ solicitudId }: { solicitudId: number }) {
       <svg className={styles.silueta} viewBox="0 0 260 90" aria-hidden="true"><path d="M12 75h236M24 75V43h16v32m8-32h20v32m10-32h20v32m10-32h20v32m10-32h20v32m10-32h20v32m10-32h16v32M16 43l104-30 104 30M96 13V5h48v8m-24-1V0m-8 5h16M32 39h185" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m116 14-12 22h26l-12-22Zm0 4v14m-6-7h13" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
     </header>
 
-    {mediosActivos.length === 0 ? <div className={styles.vacio} role="status">No hay medios de pago activos configurados.</div> : <ul className={styles.tarjetas} aria-label="Medios de pago disponibles">{mediosActivos.map((medio) => {
-      const info = disponibles.find((item) => item.modalidad === medio.id && item.habilitado)!;
+    <ul className={styles.tarjetas} aria-label="Medios de pago disponibles">{medios.map((medio) => {
+      const info = disponibles.find((item) => item.modalidad === medio.id);
       const seleccionado = modalidad === medio.id;
-      return <li key={medio.id}><button type="button" className={`${styles.tarjeta} ${seleccionado ? styles.seleccionada : ""}`} aria-pressed={seleccionado} onClick={() => { setModalidad(medio.id); setError(""); }}>
+      return <li key={medio.id}><button type="button" className={`${styles.tarjeta} ${seleccionado ? styles.seleccionada : ""}`} aria-pressed={seleccionado} disabled={!info?.disponible} onClick={() => { setModalidad(medio.id); setError(""); }}>
         {seleccionado && <span className={styles.check} aria-label="Seleccionado">✓</span>}
         <IconoMedio tipo={medio.id} className={`${styles.iconoMedio} ${styles[`icono-${medio.id}`]}`} />
-        <strong>{medio.nombre}</strong><span className={styles.descripcion}>{medio.descripcion}</span>
-        {!info.disponible && <span className={styles.datoFaltante}>Medio no disponible</span>}
+        <strong>{medio.nombre}</strong><span className={styles.descripcion}>{info?.disponible ? medio.descripcion : "Medio no disponible"}</span>
+        {info && !info.disponible && <span className={styles.datoFaltante}>Medio no disponible</span>}
         <span className={`${styles.botonSeleccionar} ${seleccionado ? styles.botonSeleccionado : ""}`}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M3 8h14m-11 4h3"/></svg>Seleccionar</span>
       </button></li>;
-    })}</ul>}
+    })}</ul>
 
     {medioSeleccionado && <div className={styles.panelPago}>
       <header className={styles.detalleCabecera}><span className={styles.miniIcono}><IconoMedio tipo={medioSeleccionado.modalidad} /></span><h2>Pago con {nombres[medioSeleccionado.modalidad]}</h2></header>
