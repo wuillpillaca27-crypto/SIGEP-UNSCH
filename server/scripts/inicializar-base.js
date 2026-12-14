@@ -1,4 +1,4 @@
-﻿const { spawnSync } = require("node:child_process");
+const { spawnSync } = require("node:child_process");
 const { resolve } = require("node:path");
 
 function inicializarBase() {

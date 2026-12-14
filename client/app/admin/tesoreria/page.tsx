@@ -6,6 +6,7 @@ import Campo from "../../components/ui/Campo";
 import Paginacion from "../../components/ui/Paginacion";
 import Tabla from "../../components/ui/Tabla";
 import { API_URL } from "../../lib/constants";
+import { textoEstadoPago } from "../../mis-tramites/estado-pago";
 
 type PagoFila = { id: number; solicitudId: number; monto: string; modalidad: string | null; numeroOperacion: string | null; estado: string; comprobanteNombre: string | null; solicitud?: { codigo: string; tipoTramite: string; usuario: { dni: string; nombres: string; apellidos: string } } };
 type ReporteFila = { id: number; estado: string; modalidad: string; cantidad: number; montoRecaudado: string };
@@ -43,8 +44,8 @@ export default function TesoreriaPage() {
     { clave: "codigo", encabezado: "Solicitud", render: (p: PagoFila) => p.solicitud?.codigo ?? p.solicitudId },
     { clave: "estudiante", encabezado: "Estudiante", render: (p: PagoFila) => `${p.solicitud?.usuario.nombres ?? ""} ${p.solicitud?.usuario.apellidos ?? ""} (${p.solicitud?.usuario.dni ?? ""})` },
     { clave: "monto", encabezado: "Monto", render: (p: PagoFila) => `S/ ${p.monto}` },
-    { clave: "estado", encabezado: "Estado" }, { clave: "operacion", encabezado: "Operación", render: (p: PagoFila) => p.numeroOperacion ?? "—" },
-    { clave: "acciones", encabezado: "Acciones", render: (p: PagoFila) => <div className="acciones-tabla"><a href={`${API_URL}/pagos/${p.id}/comprobante`} target="_blank" rel="noreferrer">Ver comprobante</a>{p.estado === "pendiente_validacion" && <Boton type="button" onClick={() => void decidir(p.id, "en_revision")}>Observar pago</Boton>}{p.estado === "en_revision" && <><Boton type="button" onClick={() => void decidir(p.id, "aprobado")}>Aprobar</Boton><Boton type="button" onClick={() => void decidir(p.id, "observado")}>Observar</Boton><Boton type="button" onClick={() => void decidir(p.id, "rechazado")}>Rechazar</Boton></>}</div> },
+    { clave: "estado", encabezado: "Estado", render: (p: PagoFila) => textoEstadoPago(p.estado) }, { clave: "operacion", encabezado: "Operación", render: (p: PagoFila) => p.numeroOperacion ?? "—" },
+    { clave: "acciones", encabezado: "Acciones", render: (p: PagoFila) => <div className="acciones-tabla">{p.comprobanteNombre && <a href={`${API_URL}/pagos/${p.id}/comprobante`} target="_blank" rel="noreferrer">Ver comprobante</a>}{p.estado === "pendiente_validacion" && <Boton type="button" onClick={() => void decidir(p.id, "en_revision")}>Iniciar revisión</Boton>}{p.estado === "en_revision" && <><Boton type="button" onClick={() => void decidir(p.id, "aprobado")}>Aprobar</Boton><Boton type="button" onClick={() => void decidir(p.id, "observado")}>Observar</Boton><Boton type="button" onClick={() => void decidir(p.id, "rechazado")}>Rechazar</Boton></>}</div> },
   ];
   const columnasReporte = [
     { clave: "estado", encabezado: "Estado" }, { clave: "modalidad", encabezado: "Modalidad" },

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useContext, useEffect, useState } from "react";
 import { estadoVisible, solicitudes, type Notificacion, type Solicitud } from "../grados-titulos/solicitudes-api";
 import { SelloPosgrado } from "../grados-titulos/orientacion";
+import EstadoPago, { requierePago } from "./estado-pago";
 import { PerfilEstudiante } from "./sesion";
 import styles from "../grados-titulos/orientacion.module.css";
 
 const opciones = [
   ["programas", "Mis programas académicos", "Consulta tus matrículas y los trámites habilitados por programa."],
-  ["nueva-solicitud", "Nueva solicitud", "Elige un grado, título o certificación."],
   ["solicitudes", "Mis solicitudes", "Revisa tus solicitudes y retoma un borrador."],
   ["pagos", "Medios de pago", "Registra y consulta los pagos de tus trámites pendientes."],
   ["expedientes", "Estado de expediente", "Consulta el estado y los documentos de los trámites presentados."],
@@ -61,7 +61,7 @@ export default function MisTramites() {
         <SelloPosgrado />
         <h1>Mis Trámites</h1>
         <p>{perfil?.nombres} {perfil?.apellidos}</p>
-        <div className={styles.acciones}><Link href="/mis-tramites/nueva-solicitud">Nueva solicitud</Link></div>
+        <div className={styles.acciones}><Link href="/tramitar-y-pagar">TRAMITAR Y PAGAR</Link></div>
       </header>
       {error && <div className={styles.panel}>
         <p role="alert">{error}</p>
@@ -101,6 +101,14 @@ export default function MisTramites() {
           {movimiento.motivo && <p>{movimiento.motivo}</p>}
         </li>)}</ol>
       </section> : null}
+      {lista && <section className={styles.panel} aria-labelledby="pagos-solicitudes">
+        <h2 id="pagos-solicitudes">Pagos por solicitud</h2>
+        {!lista.some(requierePago) && <p>No tienes solicitudes con pago configurado.</p>}
+        <ul className={styles.lista}>{lista.filter(requierePago).map((solicitud) => <li key={`pago-${solicitud.id}`}>
+          <p>{solicitud.configuracionTramite?.nombre ?? solicitud.codigo} · {solicitud.programa.nombre}</p>
+          <EstadoPago solicitud={solicitud} />
+        </li>)}</ul>
+      </section>}
       <div className={styles.campos}>
         {opciones.map(([ruta, titulo, descripcion]) => (
           <section className={styles.panel} key={ruta}>

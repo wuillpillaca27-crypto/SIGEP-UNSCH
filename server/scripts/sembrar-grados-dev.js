@@ -198,14 +198,25 @@ async function reconciliarPrograma(tx, definicion) {
     ? await tx.programa.update({ where: { id: existente.id }, data: datos })
     : await tx.programa.create({ data: datos });
 
-  await tx.configuracionTramite.upsert({
-    where: { programaId: programa.id },
-    create: { programaId: programa.id, tipoTramite: definicion.tipoTramite, habilitado: true, fuente: "Fixture local SIGEP-DEV; sin validez oficial.", costos: null, plazos: null, procedimiento: "Recorrido sintético para pruebas locales." },
-    update: { tipoTramite: definicion.tipoTramite, habilitado: true, fuente: "Fixture local SIGEP-DEV; sin validez oficial.", costos: null, plazos: null, procedimiento: "Recorrido sintético para pruebas locales." },
+  const datosConfiguracion = {
+    nombre: `Trámite de prueba ${definicion.tipoTramite}`,
+    descripcion: "Fixture local SIGEP-DEV; sin validez oficial.",
+    habilitado: true,
+    fuente: "Fixture local SIGEP-DEV; sin validez oficial.",
+    costos: null,
+    plazos: null,
+    procedimiento: "Recorrido sintético para pruebas locales.",
+  };
+  const configuracion = await tx.configuracionTramite.findFirst({
+    where: { programaId: programa.id, tipoTramite: definicion.tipoTramite },
+    select: { id: true },
   });
-
+  const configuracionPersistida = configuracion
+    ? await tx.configuracionTramite.update({ where: { id: configuracion.id }, data: datosConfiguracion })
+    : await tx.configuracionTramite.create({ data: { ...datosConfiguracion, programaId: programa.id, tipoTramite: definicion.tipoTramite } });
   const requisito = {
     programaId: programa.id,
+    configuracionTramiteId: configuracionPersistida.id,
     tipoTramite: definicion.tipoTramite,
     codigo: definicion.codigoRequisito,
     nombre: "PDF de prueba para el trámite",

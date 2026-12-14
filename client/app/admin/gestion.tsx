@@ -23,12 +23,15 @@ type Fila = Partial<Cuenta> & {
   programa?: { nombre: string }; usuario?: Cuenta;
 };
 type Programa = { id: number; nombre: string; activo: boolean };
+type ConfiguracionTramite = { id: number; nombre: string; tipoTramite: string };
 type Resultado = Fila[] | { datos: Fila[]; siguiente: boolean } | Record<string, string>;
 
 export default function Gestion({ seccion }: { seccion: Seccion }) {
   const perfil = useContext(PerfilAdministrativo);
   const [resultado, setResultado] = useState<Resultado>();
   const [programas, setProgramas] = useState<Programa[]>([]);
+  const [programaRequisito, setProgramaRequisito] = useState("");
+  const [configuracionesTramite, setConfiguracionesTramite] = useState<ConfiguracionTramite[]>([]);
   const [pagina, setPagina] = useState(1);
   const [version, setVersion] = useState(0);
   const [ocupado, setOcupado] = useState(false);
@@ -52,6 +55,14 @@ export default function Gestion({ seccion }: { seccion: Seccion }) {
     });
     return () => { activo = false; };
   }, [seccion, pagina, version, requiereProgramas]);
+
+  useEffect(() => {
+    let vigente = true;
+    if (seccion === "requisitos" && programaRequisito) api.get<{ configuracionesTramite: ConfiguracionTramite[] }>(`/administracion/configuracion-academica/${programaRequisito}`).then((r) => {
+      if (vigente) setConfiguracionesTramite(r.datos?.configuracionesTramite ?? []);
+    });
+    return () => { vigente = false; };
+  }, [seccion, programaRequisito, version]);
 
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -127,7 +138,8 @@ export default function Gestion({ seccion }: { seccion: Seccion }) {
               {rol === "estudiante" && <><label>Código universitario<input name="codigoUniv" required maxLength={40} /></label>{selectorPrograma}</>}
             </>}
             {seccion === "requisitos" && <>
-              {selectorPrograma}
+              <label>Programa<select name="programaId" required value={programaRequisito} onChange={(e) => { setProgramaRequisito(e.target.value); setConfiguracionesTramite([]); }}><option value="">Selecciona un programa activo</option>{programas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+              <label>Trámite al que pertenece<select name="configuracionTramiteId" required defaultValue=""><option value="">Selecciona un trámite configurado</option>{configuracionesTramite.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
               <label>Código<input name="codigo" required maxLength={50} /></label>
               <label>Nombre<input name="nombre" required maxLength={160} /></label>
               <label>Descripción<textarea name="descripcion" required maxLength={2000} /></label>

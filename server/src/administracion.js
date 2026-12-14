@@ -1,6 +1,6 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
-const { tipoPorPrograma } = require("./solicitudes");
+const { tipoPorPrograma, tiposSolicitud } = require("./solicitudes");
 const { facultadesDemostracion, requisitosVisibles } = require("./datos-demostracion");
 const { crearCacheConsultas } = require("./cache-consultas");
 
@@ -8,6 +8,12 @@ const programas = { id: true, nombre: true, tipo: true, facultad: true, activo: 
 const usuarios = { id: true, nombres: true, apellidos: true, dni: true, email: true, rol: true, activo: true };
 const texto = (valor, maximo) => typeof valor === "string" && valor.trim().length <= maximo ? valor.trim() : "";
 const estadosAcademicos = ["activo", "egresado", "graduado", "suspendido", "retirado"];
+const tiposTramitePermitidos = tiposSolicitud;
+const nombreLegado = Object.fromEntries([
+  ["grado_maestro", "Grado de Maestro"], ["grado_doctor", "Grado de Doctor"],
+  ["titulo_segunda_especialidad", "Título de Segunda Especialidad"],
+  ["certificado_diplomado", "Certificado de Diplomado"], ["certificacion_modulos", "Certificación por Módulos"],
+]);
 function datosMatricula({ estadoAcad, fechaInicio, fechaFin, habilitadoTramites } = {}) {
   const fecha = (valor) => {
     if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
@@ -52,14 +58,16 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) return res.sendStatus(404);
     const programa = await prisma.programa.findUnique({ where: { id }, select: {
-      ...programas, configuracionTramite: true,
+      ...programas, configuracionTramite: { orderBy: [{ id: "asc" }] },
       plantillasRequisito: { orderBy: [{ orden: "asc" }, { id: "asc" }],
-        select: { id: true, nombre: true, codigo: true, activo: true, obligatorio: true, versionNorm: true, tipoTramite: true } },
+        select: { id: true, nombre: true, codigo: true, activo: true, obligatorio: true, versionNorm: true, tipoTramite: true, configuracionTramiteId: true } },
       cambiosAcademicos: { orderBy: { id: "desc" }, take: 25,
         select: { id: true, accion: true, creadoEn: true, detalles: true, usuario: { select: { nombres: true, apellidos: true } } } },
     } });
     if (!programa) return res.status(404).json({ error: "Programa no encontrado." });
-    return res.json({ ...programa, tipoTramite: tipoPorPrograma[programa.tipo] });
+    return res.json({ ...programa, tipoTramite: tipoPorPrograma[programa.tipo],
+      configuracionesTramite: programa.configuracionTramite,
+      configuracionTramite: programa.configuracionTramite[0] ?? null });
   });
 
   router.patch("/configuracion-academica/:id", soloAdmin, async (req, res) => {
@@ -84,15 +92,16 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
       if (!programa) return 404;
       if (tipoPorPrograma[programa.tipo] !== tipoTramite) return 422;
       if (facultadesDemostracion.includes(programa.facultad) !== facultadesDemostracion.includes(facultad.trim())) return 403;
+      const previa = await db.configuracionTramite.findFirst({ where: { programaId: id, tipoTramite }, orderBy: { id: "asc" } });
       if (habilitado && activo && !await db.plantillaRequisito.findFirst({
-        where: { programaId: id, tipoTramite, activo: true, ...requisitosVisibles() }, select: { id: true },
+        where: { programaId: id, tipoTramite, ...(previa ? { configuracionTramiteId: previa.id } : {}), activo: true, ...requisitosVisibles() }, select: { id: true },
       })) return 409;
       const datos = { nombre: nombre.trim(), facultad: facultad.trim(), activo };
-      const configuracion = { tipoTramite, habilitado, ...normativa,
+      const configuracion = { nombre: previa?.nombre ?? nombreLegado[tipoTramite], tipoTramite, habilitado, ...normativa,
         ...(req.body?.monto !== undefined ? { monto } : {}) };
-      await db.programa.update({ where: { id }, data: { ...datos, configuracionTramite: {
-        upsert: { create: configuracion, update: configuracion },
-      } } });
+      await db.programa.update({ where: { id }, data: datos });
+      if (previa) await db.configuracionTramite.update({ where: { id: previa.id }, data: configuracion });
+      else await db.configuracionTramite.create({ data: { ...configuracion, programaId: id } });
       await db.cambioAcademico.create({ data: { programaId: id, usuarioId: req.usuario.id,
         accion: "configurar_tramite", detalles: { ...datos, ...configuracion } } });
       return 200;
@@ -102,6 +111,54 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
     if (resultado === 422) return res.status(422).json({ error: "El tipo de trámite no corresponde al programa." });
     if (resultado === 409) return res.status(409).json({ error: "Publica al menos un requisito compatible antes de habilitar el trámite." });
     return res.json({ ok: true });
+  });
+
+  const validarDatosTramite = (body = {}) => {
+    const { nombre, descripcion, tipoTramite, habilitado } = body;
+    const monto = body.monto === "" || body.monto === null || body.monto === undefined ? null : Number(body.monto);
+    const campos = ["fuente", "costos", "plazos", "procedimiento"];
+    if (!texto(nombre, 160) || (descripcion != null && typeof descripcion !== "string") ||
+        (descripcion?.length ?? 0) > 2000 || !tiposTramitePermitidos.includes(tipoTramite) || typeof habilitado !== "boolean" ||
+        (body.monto != null && body.monto !== "" && (!Number.isFinite(monto) || monto <= 0 || !/^\d{1,10}(\.\d{1,2})?$/.test(String(body.monto)))) ||
+        campos.some((campo) => typeof body[campo] !== "string" || body[campo].length > 2000)) return null;
+    const normativa = Object.fromEntries(campos.map((campo) => [campo, texto(body[campo], 2000) || null]));
+    if (["costos", "plazos", "procedimiento"].some((campo) => normativa[campo]) && !normativa.fuente) return null;
+    return { nombre: nombre.trim(), descripcion: texto(descripcion, 2000) || null, tipoTramite, habilitado, ...normativa,
+      ...(body.monto !== undefined ? { monto } : {}) };
+  };
+
+  router.post("/configuracion-academica/:id/tramites", soloAdmin, async (req, res) => {
+    const programaId = Number(req.params.id);
+    const datos = validarDatosTramite(req.body);
+    if (!Number.isSafeInteger(programaId) || programaId < 1 || !datos) return res.status(400).json({ error: "Revisa los datos del trámite y su fuente institucional." });
+    const programa = await prisma.programa.findFirst({ where: { id: programaId, activo: true }, select: { id: true } });
+    if (!programa) return res.status(404).json({ error: "Programa no encontrado." });
+    const registro = await prisma.$transaction(async (db) => {
+      const tramite = await db.configuracionTramite.create({ data: { ...datos, programaId, habilitado: false } });
+      await db.cambioAcademico.create({ data: { programaId, usuarioId: req.usuario.id, accion: "crear_configuracion_tramite", detalles: { configuracionTramiteId: tramite.id, ...datos } } });
+      return tramite;
+    });
+    return res.status(201).json(registro);
+  });
+
+  router.patch("/configuracion-academica/tramites/:configuracionId", soloAdmin, async (req, res) => {
+    const id = Number(req.params.configuracionId);
+    const datos = validarDatosTramite(req.body);
+    if (!Number.isSafeInteger(id) || id < 1 || !datos) return res.status(400).json({ error: "Revisa los datos del trámite y su fuente institucional." });
+    const previo = await prisma.configuracionTramite.findUnique({ where: { id }, select: { id: true, programaId: true, tipoTramite: true } });
+    if (!previo) return res.status(404).json({ error: "Configuración no encontrada." });
+    if (datos.habilitado && !await prisma.plantillaRequisito.findFirst({
+      where: { configuracionTramiteId: id, programaId: previo.programaId, tipoTramite: datos.tipoTramite, activo: true, ...requisitosVisibles() }, select: { id: true },
+    })) return res.status(409).json({ error: "Publica al menos un requisito asociado antes de habilitar el trámite." });
+    if (previo.tipoTramite !== datos.tipoTramite && await prisma.solicitud.findFirst({ where: { configuracionTramiteId: id }, select: { id: true } })) {
+      return res.status(409).json({ error: "No se puede cambiar el tipo de una configuración con solicitudes asociadas." });
+    }
+    const registro = await prisma.$transaction(async (db) => {
+      const actual = await db.configuracionTramite.update({ where: { id }, data: datos });
+      await db.cambioAcademico.create({ data: { programaId: previo.programaId, usuarioId: req.usuario.id, accion: "actualizar_configuracion_tramite", detalles: { configuracionTramiteId: id, ...datos } } });
+      return actual;
+    });
+    return res.json(registro);
   });
 
   router.patch("/requisitos/:id/publicacion", soloAdmin, async (req, res) => {
@@ -235,16 +292,23 @@ function registrarAdministracion(app, prisma, autenticar, cache = crearCacheCons
     const descripcion = texto(req.body?.descripcion, 2000);
     const tipo = req.body?.tipo;
     const versionNorm = texto(req.body?.versionNorm, 100);
+    const configuracionTramiteId = req.body?.configuracionTramiteId == null || req.body?.configuracionTramiteId === ""
+      ? null : Number(req.body.configuracionTramiteId);
     if (!Number.isSafeInteger(programaId) || !codigo || !nombre || !descripcion || !versionNorm ||
+        (configuracionTramiteId !== null && (!Number.isSafeInteger(configuracionTramiteId) || configuracionTramiteId < 1)) ||
         !["academico", "documental", "pago", "idioma", "otro"].includes(tipo)) {
       return res.status(400).json({ error: "Completa los datos del requisito y su referencia normativa." });
     }
+    const configuracion = configuracionTramiteId
+      ? await prisma.configuracionTramite.findFirst({ where: { id: configuracionTramiteId, programaId }, select: { id: true, tipoTramite: true } })
+      : null;
     const programa = await prisma.programa.findFirst({ where: { id: programaId, activo: true }, select: { tipo: true } });
     if (!programa) return res.status(400).json({ error: "Selecciona un programa activo." });
+    if (configuracionTramiteId && !configuracion) return res.status(422).json({ error: "La configuración seleccionada no corresponde al programa o no está disponible." });
     try {
       const requisito = await prisma.$transaction(async (db) => {
         const registro = await db.plantillaRequisito.create({
-          data: { programaId, codigo, nombre, descripcion, tipo, versionNorm, tipoTramite: tipoPorPrograma[programa.tipo],
+          data: { programaId, codigo, nombre, descripcion, tipo, versionNorm, tipoTramite: configuracion?.tipoTramite ?? tipoPorPrograma[programa.tipo], configuracionTramiteId,
             obligatorio: ![false, "false"].includes(req.body?.obligatorio), activo: ![false, "false"].includes(req.body?.activo) },
           select: { id: true },
         });

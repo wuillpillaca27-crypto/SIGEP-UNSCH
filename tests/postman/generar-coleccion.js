@@ -43,6 +43,8 @@ const CASOS = [
   { nombre: "Modalidades de pago institucionales", metodo: "GET", ruta: "/api/pagos/medios", estado: 200, sesion: true,
     pruebas: ["pm.test('los medios se enumeran', () => pm.expect(pm.response.json()).to.be.an('array'));"] },
   { nombre: "Opciones de trámites de grado", metodo: "GET", ruta: "/api/solicitudes/opciones", estado: 200, sesion: true },
+  { nombre: "Catálogo de trámites pagables de mis programas", metodo: "GET", ruta: "/api/solicitudes/catalogo", estado: 200, sesion: true,
+    pruebas: ["const datos = pm.response.json().datos;", "pm.test('el catálogo solo contiene opciones configuradas', () => pm.expect(datos).to.be.an('array'));", "if (datos?.[0]) pm.collectionVariables.set('configuracionTramiteId', String(datos[0].configuracionTramiteId));"] },
   { nombre: "Crear solicitud de grado de maestro", metodo: "POST", ruta: "/api/solicitudes", estado: 200, sesion: true,
     cuerpo: { tipoTramite: "grado_maestro" },
     pruebas: [idDe, "pm.test('devuelve el id de la solicitud', () => pm.expect(id).to.be.a('number'));",

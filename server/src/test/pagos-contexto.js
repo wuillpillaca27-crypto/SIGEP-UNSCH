@@ -63,7 +63,7 @@ async function crearContextoPagos(nombreSuite) {
       }
       programa = await tx.programa.create({ data: {
         nombre: "Programa de fixture de pagos", facultad: "Fixture aislada", tipo: "doctorado",
-        configuracionTramite: { create: { tipoTramite: "grado_doctor", habilitado: true, monto: "125.50" } },
+        configuracionTramite: { create: { tipoTramite: "grado_doctor", nombre: "Grado de Doctor", habilitado: true, monto: "125.50" } },
       } });
       estudiante = await tx.estudiante.create({ data: {
         usuarioId: usuarios.alumno.id, programaId: programa.id, codigoUniv: "PAGO-FIXTURE-1",
@@ -122,7 +122,10 @@ async function crearContextoPagos(nombreSuite) {
       usuarioId: owner.id, estudianteId: matricula.id, programaId: programa.id, tipoTramite: "grado_doctor",
       validaciones: { create: { plantillaId: plantilla.id } },
     } });
-    if (monto === null) await prisma.configuracionTramite.update({ where: { programaId: programa.id }, data: { monto: null } });
+    if (monto === null) {
+      const configuracion = await prisma.configuracionTramite.findFirst({ where: { programaId: programa.id } });
+      await prisma.configuracionTramite.update({ where: { id: configuracion.id }, data: { monto: null } });
+    }
     return row;
   }
 

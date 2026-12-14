@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const MENU_ITEMS = [
+  { id: "tramitar-pagar", label: "TRAMITAR Y PAGAR", href: "/tramitar-y-pagar", icon: <IcoTramites />, items: null },
   {
     id: "grados", label: "GRADOS Y TÍTULOS", href: "/grados-titulos",
     icon: <IcoGrados />,
@@ -30,7 +31,6 @@ const MENU_ITEMS = [
     id: "tramites", label: "MIS TRÁMITES", href: "/mis-tramites",
     icon: <IcoTramites />,
     items: [
-      { label: "Nueva Solicitud",          href: "/mis-tramites/nueva-solicitud", icon: <IcoEditar /> },
       { label: "Mis Solicitudes",          href: "/mis-tramites/solicitudes",     icon: <IcoLista /> },
       { label: "Estado de Expediente",     href: "/mis-tramites/expedientes",     icon: <IcoCarpeta /> },
       { label: "Observaciones Pendientes", href: "/mis-tramites/observaciones",   icon: <IcoAlerta /> },

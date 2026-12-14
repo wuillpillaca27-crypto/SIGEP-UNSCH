@@ -1,4 +1,4 @@
-const { tiposGrado } = require("./solicitudes");
+const { tiposSolicitud } = require("./solicitudes");
 const { facultadesDemostracion, programasVisibles } = require("./datos-demostracion");
 
 const formatoCodigo = /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
@@ -9,7 +9,7 @@ function registrarVerificacion(app, prisma, { demostracion = false } = {}) {
     const codigo = req.params.codigo.trim().toUpperCase();
     const tipo = req.query.tipo;
     if (codigo.length < 6 || codigo.length > 80 || !formatoCodigo.test(codigo) ||
-        (tipo !== undefined && !tiposGrado.includes(tipo))) {
+        (tipo !== undefined && !tiposSolicitud.includes(tipo))) {
       return res.status(400).json({ error: "Ingresa un código de verificación válido." });
     }
     const codigoExpediente = codigo.startsWith("SIGEP-") ? "SIGEP-" + codigo.slice(6).toLowerCase() : codigo;
@@ -18,7 +18,7 @@ function registrarVerificacion(app, prisma, { demostracion = false } = {}) {
         codigo: { in: [...new Set([req.params.codigo.trim(), codigo, codigoExpediente])] },
         estado: "emitido",
         programa: programasVisibles(),
-        tipoTramite: tipo ?? { in: tiposGrado },
+        tipoTramite: tipo ?? { in: tiposSolicitud },
       },
       take: 2,
       select: {

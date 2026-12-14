@@ -42,7 +42,7 @@ function registrarCatalogo(app, prisma, normativa = new Map(), cache = crearCach
     if (!tipo) return res.status(404).json({ error: "Trámite desconocido" });
 
     const datos = await cache.obtener(`catalogo:${req.params.tramite}`, () => prisma.programa.findMany({
-      where: { activo: true, tipo, ...programasVisibles(), ...configuracionHabilitada(req.params.tramite) },
+      where: { activo: true, tipo, ...programasVisibles(), ...configuracionHabilitada(tipoPorPrograma[tipo]) },
       select: { id: true, nombre: true },
       orderBy: [{ nombre: "asc" }, { id: "asc" }],
     }));
@@ -61,22 +61,22 @@ function registrarCatalogo(app, prisma, normativa = new Map(), cache = crearCach
       where: { id, tipo, activo: true, ...programasVisibles(), ...configuracionHabilitada(tipoTramite) },
       select: {
         facultad: true,
-        configuracionTramite: { select: { fuente: true, costos: true, plazos: true, procedimiento: true } },
-        plantillasRequisito: {
-          where: { activo: true, tipoTramite, ...requisitosVisibles() },
-          select: { id: true, nombre: true, descripcion: true, tipo: true, obligatorio: true, versionNorm: true },
-          orderBy: [{ orden: "asc" }, { id: "asc" }],
-        },
+        configuracionTramite: { where: { habilitado: true, tipoTramite }, orderBy: { id: "asc" }, take: 1,
+          select: { id: true, fuente: true, costos: true, plazos: true, procedimiento: true,
+            plantillasRequisito: { where: { activo: true, ...requisitosVisibles() },
+              select: { id: true, nombre: true, descripcion: true, tipo: true, obligatorio: true, versionNorm: true },
+              orderBy: [{ orden: "asc" }, { id: "asc" }] } } },
       },
     }));
     if (!programa) return res.status(404).json({ error: "Programa desconocido" });
     if (facultadesDemostracion.includes(programa.facultad)) {
-      return res.json({ requisitos: programa.plantillasRequisito, demostracion: true });
+      return res.json({ requisitos: programa.configuracionTramite[0]?.plantillasRequisito ?? [], demostracion: true });
     }
     const registro = normativa.get(`${tipoTramite}/${id}`);
-    const condiciones = programa.configuracionTramite?.fuente ? programa.configuracionTramite : registro;
+    const configuracionTramite = programa.configuracionTramite[0];
+    const condiciones = configuracionTramite?.fuente ? configuracionTramite : registro;
     return res.json({
-      requisitos: programa.plantillasRequisito,
+      requisitos: configuracionTramite?.plantillasRequisito ?? [],
       ...condiciones,
       ...(registro?.formatos?.length && { formatos: registro.formatos, fuenteFormatos: registro.fuente }),
     });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cargarDocumento, descargarDocumento, estadoVisible, rutaConstancia, solicitudes, type Solicitud } from "../../grados-titulos/solicitudes-api";
 import { rutaSolicitud, tramitesAcademicos } from "../../grados-titulos/tramites";
+import EstadoPago, { requierePago } from "../estado-pago";
 import styles from "../../grados-titulos/orientacion.module.css";
 
 const vistas = {
@@ -113,7 +114,7 @@ export default function Seguimiento({ vista }: { vista: keyof typeof vistas }) {
     const fechaRegistro = (item.presentadoEn ?? item.creadoEn ?? item.actualizadoEn ?? "").slice(0, 10);
     if (desde && fechaRegistro < desde) return false;
     if (hasta && fechaRegistro > hasta) return false;
-    return normalizar(`${item.codigo} ${item.programa.nombre} ${tipo?.nombre ?? item.tipoTramite}`).includes(consulta);
+    return normalizar(`${item.codigo} ${item.programa.nombre} ${tipo?.nombre ?? item.tipoTramite} ${item.configuracionTramite?.nombre ?? ""}`).includes(consulta);
   });
   const ordenados = [...(filtrados ?? [])].sort((a, b) => {
     const fechaA = Date.parse(a.presentadoEn ?? a.actualizadoEn ?? a.creadoEn ?? "") || 0;
@@ -183,10 +184,12 @@ export default function Seguimiento({ vista }: { vista: keyof typeof vistas }) {
         const avance = avanceRegistrado(item);
         return (
           <article key={item.id} id={vista === "expedientes" ? `expediente-${item.id}` : vista === "subsanacion" ? `subsanar-${item.id}` : undefined} className={styles.panel}>
-            <h2>{tramite?.[1].nombre ?? item.tipoTramite}</h2>
+            <h2>{item.configuracionTramite?.nombre ?? tramite?.[1].nombre ?? item.tipoTramite}</h2>
             <p>{item.programa.nombre} · <strong>{estadoVisible(item.estado)}</strong></p>
             {item.presentadoEn ? <p>{item.codigo} · {new Date(item.presentadoEn).toLocaleDateString("es-PE")}</p>
-              : item.estado === "borrador" && <p><Link href={tramite ? rutaSolicitud(tramite[0], item.programa.id) : "/mis-tramites/programas"}>Continuar borrador</Link></p>}
+              : item.estado === "borrador" && <p><Link href={item.configuracionTramiteId ? `/mis-tramites/solicitudes/continuar?solicitudId=${item.id}`
+                : tramite ? rutaSolicitud(tramite[0], item.programa.id) : "/mis-tramites/programas"}>Continuar borrador</Link></p>}
+            {requierePago(item) && <p><EstadoPago solicitud={item} /></p>}
             {vista === "expedientes" && item.presentadoEn && <div>
               <p>Etapas del flujo registradas: {avance} de {etapasProceso.length}</p>
               <progress aria-label="Progreso según etapas registradas" value={avance} max={etapasProceso.length} />

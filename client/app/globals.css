@@ -157,7 +157,7 @@ a:hover { color: var(--rojo); }
 .hero-line { width: 48px; height: 4px; background: var(--dorado); margin: 28px 0; }
 .hero p { color: #f1f1f2; font-size: 20px; line-height: 1.6; max-width: 680px; margin: 0 0 36px; }
 .btns { display: flex; gap: 16px; flex-wrap: wrap; }
-.btn { display: inline-block; font-size: 15px; font-weight: 700; letter-spacing: .08em; text-decoration: none; padding: 16px 32px; }
+.btn { display: inline-block; border: 0; font-size: 15px; font-weight: 700; letter-spacing: .08em; text-decoration: none; padding: 16px 32px; }
 .btn-rojo { background: var(--rojo); color: #fff; }
 .btn-rojo:hover { background: var(--oscuro); color: #fff; }
 .btn-borde { border: 2px solid #fff; color: #fff; }
@@ -1037,12 +1037,14 @@ html.a11y-monochrome .pagina-inicio { filter: grayscale(1); }
   .nb-header { gap: 8px; }
   .nb-item-btn { gap: 5px; padding-inline: 2px; }
   .nb-brand { gap: 10px; }
-}
-@media (max-width: 1350px) {
   .nb-sigep { font-size: 24px; }
   .nb-escuela { font-size: 15px; }
 }
-@media (max-width: 1250px) {
+@media (max-width: 1400px) {
+  .nb-sigep { font-size: 21px; }
+  .nb-escuela { font-size: 13px; }
+}
+@media (max-width: 1350px) {
   .nb-header { --nb-row-height: 64px; }
   .nb-brand-bar { min-width: 0; }
   .nb-nav-bar { flex: 0 0 auto; }

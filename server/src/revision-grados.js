@@ -2,9 +2,9 @@ const express = require("express");
 const { resolve } = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { mkdir, writeFile, unlink } = require("node:fs/promises");
-const { detalle, tiposGrado, pdfValido, crearNotificacion } = require("./solicitudes");
+const { detalle, tiposSolicitud, pdfValido, crearNotificacion } = require("./solicitudes");
 
-const alcance = { presentadoEn: { not: null }, tipoTramite: { in: tiposGrado } };
+const alcance = { presentadoEn: { not: null }, tipoTramite: { in: tiposSolicitud } };
 const seleccion = { ...detalle, usuarioId: true, usuario: { select: { nombres: true, apellidos: true } } };
 const accionesAutoridad = ["aprobar", "rechazar", "preparar_emision", "emitir", "anular"];
 const etapas = {
@@ -28,7 +28,7 @@ function registrarRevision(app, prisma, autenticar, directorio) {
 
   router.get("/", async (req, res) => {
     const pagina = Math.max(1, Math.min(10000, Number.parseInt(req.query.pagina, 10) || 1));
-    const tipos = typeof req.query.tipos === "string" ? req.query.tipos.split(",").filter((tipo) => tiposGrado.includes(tipo)) : tiposGrado;
+    const tipos = typeof req.query.tipos === "string" ? req.query.tipos.split(",").filter((tipo) => tiposSolicitud.includes(tipo)) : tiposSolicitud;
     const buscar = typeof req.query.buscar === "string" ? req.query.buscar.trim().slice(0, 100) : "";
     const estado = ["en_revision", "observado", "aprobado", "emitido"].includes(req.query.estado) ? req.query.estado : undefined;
     const datos = await prisma.solicitud.findMany({

@@ -478,7 +478,35 @@
         },
         "responses": {
           "200": {
-            "description": "Solicitud creada o borrador existente."
+            "description": "Solicitud creada o borrador existente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "estado",
+                    "configuracionTramiteId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "estado": {
+                      "type": "string"
+                    },
+                    "configuracionTramiteId": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "configuracionTramite": {
+                      "type": "object",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/NoAutorizado"
@@ -1279,18 +1307,29 @@
         "summary": "Consultar modalidades institucionales",
         "responses": {
           "200": {
-            "description": "Operación completada"
+            "description": "Las cuatro modalidades, en orden fijo. Las que no tienen datos oficiales completos llevan `disponible: false` y `mensaje`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "$ref": "#/components/schemas/MedioPago"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Sesión requerida"
-          },
-          "403": {
-            "description": "Permiso insuficiente"
-          },
-          "404": {
-            "description": "No encontrado"
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
       }
     },
     "/api/pagos/medios/{modalidad}/qr": {
@@ -1301,18 +1340,44 @@
         "summary": "Descargar QR institucional",
         "responses": {
           "200": {
-            "description": "Operación completada"
+            "description": "Imagen del QR oficial cargado por el administrador.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sesión requerida"
           },
-          "403": {
-            "description": "Permiso insuficiente"
-          },
           "404": {
-            "description": "No encontrado"
+            "description": "El medio no tiene QR o no está disponible"
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "modalidad",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ModalidadPago"
+            }
+          }
+        ]
       }
     },
     "/api/pagos/configuracion-medios": {
@@ -1323,18 +1388,30 @@
         "summary": "Consultar configuración de medios",
         "responses": {
           "200": {
-            "description": "Operación completada"
+            "description": "Configuración de las cuatro modalidades, sin exponer la ruta interna del QR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConfiguracionMedioPago"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Sesión requerida"
           },
           "403": {
-            "description": "Permiso insuficiente"
-          },
-          "404": {
-            "description": "No encontrado"
+            "description": "Solo administrador o Tesorería"
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
       }
     },
     "/api/pagos/configuracion-medios/{modalidad}": {
@@ -1346,6 +1423,12 @@
         "responses": {
           "200": {
             "description": "Guardada"
+          },
+          "400": {
+            "description": "Modalidad o campos no válidos"
+          },
+          "401": {
+            "description": "Sesión requerida"
           },
           "403": {
             "description": "Solo administrador"
@@ -1363,7 +1446,22 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "modalidad",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ModalidadPago"
+            }
+          }
+        ]
       }
     },
     "/api/pagos/configuracion-medios/{modalidad}/qr": {
@@ -1376,11 +1474,47 @@
           "200": {
             "description": "QR guardado"
           },
+          "401": {
+            "description": "Sesión requerida"
+          },
           "403": {
             "description": "Solo administrador"
           },
           "415": {
-            "description": "Formato inválido"
+            "description": "El archivo no es una imagen JPG o PNG válida"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "modalidad",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ModalidadPago"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Imagen del QR oficial; máximo 10 MiB, validada por contenido.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
           }
         }
       }
@@ -1393,16 +1527,23 @@
         "summary": "Listar pagos de la solicitud",
         "responses": {
           "200": {
-            "description": "Operación completada"
+            "description": "Intentos de pago de la solicitud, del más reciente al más antiguo, con su historial y el motivo de Tesorería.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pago"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Sesión requerida"
           },
-          "403": {
-            "description": "Permiso insuficiente"
-          },
           "404": {
-            "description": "No encontrado"
+            "description": "Solicitud no visible para el titular"
           }
         },
         "parameters": [
@@ -1414,6 +1555,11 @@
               "type": "integer",
               "minimum": 1
             }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
           }
         ]
       },
@@ -1424,21 +1570,34 @@
         "summary": "Crear intento de pago",
         "responses": {
           "201": {
-            "description": "Pago creado"
+            "description": "Pago creado con el monto oficial del trámite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
           },
           "403": {
             "description": "Solo titular"
           },
+          "404": {
+            "description": "La solicitud no es del titular o ya no es un borrador"
+          },
           "409": {
-            "description": "Intento vigente"
+            "description": "Ya existe un intento de pago vigente"
           },
           "422": {
-            "description": "Monto no configurado"
+            "description": "Trámite sin monto oficial, o el cliente envió campos en el cuerpo"
           }
         },
         "requestBody": {
           "required": false,
-          "description": "Cuerpo vac?o; el monto procede de la configuraci?n institucional del tr?mite."
+          "description": "Cuerpo vacío; el monto procede de la configuración institucional del trámite."
         },
         "parameters": [
           {
@@ -1449,6 +1608,11 @@
               "type": "integer",
               "minimum": 1
             }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
           }
         ]
       }
@@ -1461,13 +1625,32 @@
         "summary": "Registrar operación de pago",
         "responses": {
           "200": {
-            "description": "Operación registrada"
+            "description": "Operación registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Modalidad o número de operación no válidos"
+          },
+          "401": {
+            "description": "Sesión requerida"
           },
           "403": {
             "description": "Solo titular"
           },
+          "404": {
+            "description": "Pago no visible para el titular"
+          },
           "409": {
-            "description": "Duplicada o pago bloqueado"
+            "description": "Operación duplicada en la modalidad o pago que ya no se puede editar"
+          },
+          "422": {
+            "description": "El medio de pago no está disponible"
           }
         },
         "requestBody": {
@@ -1490,6 +1673,11 @@
               "minimum": 1
             }
           }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
         ]
       }
     },
@@ -1501,13 +1689,30 @@
         "summary": "Descargar comprobante privado",
         "responses": {
           "200": {
-            "description": "Operación completada"
+            "description": "Archivo del comprobante. Solo para el titular y Tesorería.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sesión requerida"
-          },
-          "403": {
-            "description": "Permiso insuficiente"
           },
           "404": {
             "description": "No encontrado"
@@ -1523,6 +1728,11 @@
               "minimum": 1
             }
           }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
         ]
       },
       "put": {
@@ -1532,10 +1742,26 @@
         "summary": "Cargar comprobante PDF JPG o PNG",
         "responses": {
           "200": {
-            "description": "Comprobante guardado"
+            "description": "Comprobante guardado; con número de operación registrado el pago pasa a pendiente_validacion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
           },
           "403": {
             "description": "Permiso insuficiente"
+          },
+          "404": {
+            "description": "Pago no visible para el titular"
+          },
+          "409": {
+            "description": "El pago ya no se puede editar"
           },
           "413": {
             "description": "Archivo demasiado grande"
@@ -1546,7 +1772,7 @@
         },
         "requestBody": {
           "required": true,
-          "description": "Binario; m?ximo 10 MiB, validado por firma y contenido.",
+          "description": "Binario; máximo 10 MiB, validado por firma y contenido.",
           "content": {
             "application/pdf": {
               "schema": {
@@ -1577,6 +1803,21 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "X-File-Name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "description": "Nombre original del archivo, en Latin-1."
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
           }
         ]
       }
@@ -1589,12 +1830,111 @@
         "summary": "Buscar y filtrar pagos",
         "responses": {
           "200": {
-            "description": "Página de pagos"
+            "description": "Página de pagos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "datos",
+                    "pagina",
+                    "limite",
+                    "total"
+                  ],
+                  "properties": {
+                    "datos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Pago"
+                      }
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "limite": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión requerida"
           },
           "403": {
             "description": "Rol Tesorería requerido"
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "buscar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "DNI, nombres, apellidos, código de solicitud, programa o número de operación."
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inicio inclusivo del periodo."
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fin inclusivo del periodo."
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EstadoPago"
+            }
+          },
+          {
+            "name": "modalidad",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ModalidadPago"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ]
       }
     },
     "/api/tesoreria/pagos/{id}": {
@@ -1605,7 +1945,14 @@
         "summary": "Consultar pago e historial",
         "responses": {
           "200": {
-            "description": "Operación completada"
+            "description": "Pago con solicitud, estudiante e historial de responsables",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sesión requerida"
@@ -1616,7 +1963,23 @@
           "404": {
             "description": "No encontrado"
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     },
     "/api/tesoreria/pagos/{id}/estado": {
@@ -1627,13 +1990,29 @@
         "summary": "Registrar decisión de Tesorería",
         "responses": {
           "200": {
-            "description": "Estado actualizado"
+            "description": "Estado actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Estado no válido o falta el motivo"
+          },
+          "401": {
+            "description": "Sesión requerida"
           },
           "403": {
-            "description": "Rol o titularidad inválida"
+            "description": "Rol Tesorería requerido"
+          },
+          "404": {
+            "description": "Pago inexistente o perteneciente a una solicitud propia"
           },
           "409": {
-            "description": "Transición inválida"
+            "description": "Transición no permitida"
           }
         },
         "requestBody": {
@@ -1645,7 +2024,23 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     },
     "/api/tesoreria/pagos/reporte": {
@@ -1655,25 +2050,84 @@
         ],
         "summary": "Consultar recaudación",
         "parameters": [
-          { "name": "desde", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Inicio inclusivo del periodo." },
-          { "name": "hasta", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Fin inclusivo del periodo." },
-          { "name": "estado", "in": "query", "schema": { "$ref": "#/components/schemas/EstadoPago" } },
-          { "name": "modalidad", "in": "query", "schema": { "$ref": "#/components/schemas/ModalidadPago" } },
-          { "name": "pagina", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
-          { "name": "limite", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+          {
+            "name": "desde",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inicio inclusivo del periodo."
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fin inclusivo del periodo."
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EstadoPago"
+            }
+          },
+          {
+            "name": "modalidad",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ModalidadPago"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
         ],
         "responses": {
           "200": {
             "description": "Resumen paginado de conteos y montos por estado y modalidad; periodo inclusivo.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReportePagos" } } }
-          },
-          "403": {
-            "description": "Rol Tesorería requerido"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportePagos"
+                }
+              }
+            }
           },
           "400": {
             "description": "Periodo, filtro o paginación no válidos"
+          },
+          "401": {
+            "description": "Sesión requerida"
+          },
+          "403": {
+            "description": "Rol Tesorería requerido"
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
       }
     },
     "/api/solicitudes/{solicitudId}/pagos/configuracion": {
@@ -1681,7 +2135,7 @@
         "tags": [
           "Medios de pago"
         ],
-        "summary": "Consultar si el tr?mite requiere pago y su monto oficial",
+        "summary": "Consultar si el trámite requiere pago y su monto oficial",
         "parameters": [
           {
             "name": "solicitudId",
@@ -1694,13 +2148,208 @@
         ],
         "responses": {
           "200": {
-            "description": "Requisito de pago y monto oficial; monto null si no requiere pago"
+            "description": "Requisito de pago y monto oficial; monto null si no requiere pago.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "requerido",
+                    "monto",
+                    "nombreTramite",
+                    "programa"
+                  ],
+                  "properties": {
+                    "requerido": {
+                      "type": "boolean"
+                    },
+                    "monto": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "85.00"
+                    },
+                    "nombreTramite": {
+                      "type": "string"
+                    },
+                    "programa": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
-            "description": "Sesi?n requerida"
+            "description": "Sesión requerida"
           },
           "404": {
             "description": "Solicitud no visible para el titular"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/solicitudes/catalogo": {
+      "get": {
+        "tags": [
+          "Solicitudes"
+        ],
+        "summary": "Listar el catálogo de trámites de las matrículas propias",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Configuraciones habilitadas con requisitos, plazo y monto oficial; monto null significa sin costo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogoTramites"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/administracion/configuracion-academica/{id}/tramites": {
+      "post": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Crear un trámite del catálogo de un programa",
+        "description": "Solo administrador. El trámite se crea deshabilitado aunque se envíe `habilitado: true`.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatosTramite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Trámite creado y deshabilitado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracionTramite"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos no válidos o normativa sin fuente institucional"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/administracion/configuracion-academica/tramites/{configuracionId}": {
+      "patch": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Actualizar o habilitar un trámite del catálogo",
+        "description": "Solo administrador.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "configuracionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatosTramite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trámite actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracionTramite"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos no válidos o normativa sin fuente institucional"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Prohibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Sin requisito publicado para habilitarlo, o el tipo ya tiene solicitudes asociadas"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -1812,13 +2461,22 @@
               "grado_doctor",
               "titulo_segunda_especialidad",
               "certificado_diplomado",
-              "certificacion_modulos"
+              "certificacion_modulos",
+              "constancia",
+              "certificado",
+              "duplicado",
+              "otro"
             ]
           },
           "programaId": {
             "type": "integer",
             "minimum": 1,
             "description": "Programa de una matrícula del titular. Requerido cuando hay varias matrículas compatibles con el tipo de trámite."
+          },
+          "configuracionTramiteId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Configuración habilitada de una matrícula propia; el importe se resuelve en servidor."
           }
         }
       },
@@ -1899,23 +2557,19 @@
             }
           },
           "programaRegistrado": {
-            "type": [
-              "object",
-              "null"
-            ]
+            "type": "object",
+            "nullable": true
           },
           "motivo": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
             "enum": [
               "sin_matricula",
               "programa_inactivo",
               "tipo_no_certificable",
               "sin_requisitos_activos",
               null
-            ]
+            ],
+            "nullable": true
           }
         }
       },
@@ -2027,6 +2681,20 @@
           },
           "versionNorm": {
             "type": "string"
+          },
+          "configuracionTramiteId": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "description": "Trámite del catálogo al que pertenece; debe ser del mismo programa."
+          },
+          "obligatorio": {
+            "type": "boolean",
+            "default": true
+          },
+          "activo": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -2130,20 +2798,80 @@
           "actualizadoEn": {
             "type": "string",
             "format": "date-time"
+          },
+          "historial": {
+            "type": "array",
+            "description": "Incluido al listar los pagos de una solicitud propia.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "estadoAntes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "estadoDespues": {
+                  "$ref": "#/components/schemas/EstadoPago"
+                },
+                "motivo": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "creadoEn": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           }
         }
       },
       "MedioPago": {
         "type": "object",
+        "required": [
+          "modalidad",
+          "disponible"
+        ],
         "properties": {
           "modalidad": {
-            "type": "string"
+            "$ref": "#/components/schemas/ModalidadPago"
           },
           "disponible": {
             "type": "boolean"
           },
           "mensaje": {
-            "type": "string"
+            "type": "string",
+            "description": "Presente solo cuando el medio no está disponible."
+          },
+          "qrDisponible": {
+            "type": "boolean"
+          },
+          "titular": {
+            "type": "string",
+            "nullable": true
+          },
+          "telefono": {
+            "type": "string",
+            "nullable": true
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true
+          },
+          "banco": {
+            "type": "string",
+            "nullable": true
+          },
+          "numeroCuenta": {
+            "type": "string",
+            "nullable": true
+          },
+          "cci": {
+            "type": "string",
+            "nullable": true
+          },
+          "instrucciones": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -2254,16 +2982,256 @@
             "type": "boolean"
           }
         }
+      },
+      "CatalogoTramites": {
+        "type": "object",
+        "required": [
+          "datos"
+        ],
+        "properties": {
+          "datos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "configuracionTramiteId",
+                "matriculaId",
+                "tipoTramite",
+                "nombre",
+                "monto",
+                "sinCosto",
+                "programa",
+                "requisitos"
+              ],
+              "properties": {
+                "configuracionTramiteId": {
+                  "type": "integer"
+                },
+                "matriculaId": {
+                  "type": "integer"
+                },
+                "tipoTramite": {
+                  "type": "string",
+                  "enum": [
+                    "grado_maestro",
+                    "grado_doctor",
+                    "titulo_segunda_especialidad",
+                    "certificado_diplomado",
+                    "certificacion_modulos",
+                    "constancia",
+                    "certificado",
+                    "duplicado",
+                    "otro"
+                  ]
+                },
+                "nombre": {
+                  "type": "string"
+                },
+                "descripcion": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "plazo": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "monto": {
+                  "type": "string",
+                  "description": "Monto oficial calculado desde ConfiguracionTramite; null equivale a Sin costo.",
+                  "nullable": true
+                },
+                "sinCosto": {
+                  "type": "boolean"
+                },
+                "programa": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "nombre"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "nombre": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "requisitos": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "nombre": {
+                        "type": "string"
+                      },
+                      "descripcion": {
+                        "type": "string"
+                      },
+                      "obligatorio": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "DatosTramite": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "tipoTramite",
+          "habilitado",
+          "fuente",
+          "costos",
+          "plazos",
+          "procedimiento"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "tipoTramite": {
+            "type": "string",
+            "enum": [
+              "grado_maestro",
+              "grado_doctor",
+              "titulo_segunda_especialidad",
+              "certificado_diplomado",
+              "certificacion_modulos",
+              "constancia",
+              "certificado",
+              "duplicado",
+              "otro"
+            ]
+          },
+          "habilitado": {
+            "type": "boolean"
+          },
+          "monto": {
+            "type": "string",
+            "nullable": true,
+            "example": "85.00",
+            "description": "Monto oficial mayor que cero. Vacío o null significa sin costo."
+          },
+          "fuente": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "costos": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "plazos": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "procedimiento": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "ConfiguracionTramite": {
+        "type": "object",
+        "required": [
+          "id",
+          "programaId",
+          "nombre",
+          "tipoTramite",
+          "habilitado"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "programaId": {
+            "type": "integer"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true
+          },
+          "tipoTramite": {
+            "type": "string"
+          },
+          "habilitado": {
+            "type": "boolean"
+          },
+          "monto": {
+            "type": "string",
+            "nullable": true
+          }
+        }
       }
     },
     "ReportePagos": {
       "type": "object",
-      "required": ["datos", "pagina", "limite", "total"],
+      "required": [
+        "datos",
+        "pagina",
+        "limite",
+        "total"
+      ],
       "properties": {
-        "datos": { "type": "array", "items": { "type": "object", "required": ["estado", "modalidad", "cantidad", "montoRecaudado"], "properties": { "estado": { "$ref": "#/components/schemas/EstadoPago" }, "modalidad": { "$ref": "#/components/schemas/ModalidadPago" }, "cantidad": { "type": "integer", "minimum": 0 }, "montoRecaudado": { "type": "string", "pattern": "^\\d+(\\.\\d{1,2})?$" } } } },
-        "pagina": { "type": "integer", "minimum": 1 },
-        "limite": { "type": "integer", "minimum": 1, "maximum": 100 },
-        "total": { "type": "integer", "minimum": 0, "description": "Cantidad total de grupos que coinciden." }
+        "datos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "estado",
+              "modalidad",
+              "cantidad",
+              "montoRecaudado"
+            ],
+            "properties": {
+              "estado": {
+                "$ref": "#/components/schemas/EstadoPago"
+              },
+              "modalidad": {
+                "$ref": "#/components/schemas/ModalidadPago"
+              },
+              "cantidad": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "montoRecaudado": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d{1,2})?$"
+              }
+            }
+          }
+        },
+        "pagina": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limite": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Cantidad total de grupos que coinciden."
+        }
       }
     },
     "responses": {

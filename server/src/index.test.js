@@ -1,4 +1,4 @@
-﻿const { spawn, spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { once } = require("node:events");
 const { resolve } = require("node:path");
 

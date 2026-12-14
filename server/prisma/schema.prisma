@@ -67,23 +67,30 @@ model Programa {
   estudiantes          Estudiante[]
   solicitudes          Solicitud[]
   plantillasRequisito  PlantillaRequisito[]
-  configuracionTramite ConfiguracionTramite?
+  configuracionTramite ConfiguracionTramite[]
   cambiosAcademicos    CambioAcademico[]
 
   @@map("programas")
 }
 
 model ConfiguracionTramite {
-  programaId    Int         @id
-  tipoTramite   TipoTramite
-  habilitado    Boolean     @default(false)
-  fuente        String?
-  costos        String?
-  plazos        String?
-  procedimiento String?
-  monto         Decimal?    @db.Decimal(12, 2)
-  programa      Programa    @relation(fields: [programaId], references: [id])
+  id                  Int                  @id @default(autoincrement())
+  programaId          Int
+  tipoTramite         TipoTramite
+  nombre              String
+  descripcion         String?
+  habilitado          Boolean              @default(false)
+  fuente              String?
+  costos              String?
+  plazos              String?
+  procedimiento       String?
+  monto               Decimal?             @db.Decimal(12, 2)
+  programa            Programa             @relation(fields: [programaId], references: [id])
+  plantillasRequisito PlantillaRequisito[]
+  solicitudes         Solicitud[]
 
+  @@unique([id, programaId, tipoTramite])
+  @@index([programaId, habilitado, tipoTramite])
   @@map("configuraciones_tramite")
 }
 
@@ -149,21 +156,23 @@ enum EstadoAcademico {
 // ══════════════════════════════════════════════════════════════
 
 model PlantillaRequisito {
-  id          Int           @id @default(autoincrement())
-  programaId  Int
-  tipoTramite TipoTramite
-  codigo      String        @unique
-  nombre      String
-  descripcion String
-  tipo        TipoRequisito
-  obligatorio Boolean       @default(true)
-  orden       Int           @default(0)
-  activo      Boolean       @default(true)
-  versionNorm String        @default("1.0")
-  creadoEn    DateTime      @default(now())
+  id                     Int           @id @default(autoincrement())
+  programaId             Int
+  tipoTramite            TipoTramite
+  configuracionTramiteId Int?
+  codigo                 String        @unique
+  nombre                 String
+  descripcion            String
+  tipo                   TipoRequisito
+  obligatorio            Boolean       @default(true)
+  orden                  Int           @default(0)
+  activo                 Boolean       @default(true)
+  versionNorm            String        @default("1.0")
+  creadoEn               DateTime      @default(now())
 
-  programa     Programa              @relation(fields: [programaId], references: [id])
-  validaciones ValidacionRequisito[]
+  programa             Programa              @relation(fields: [programaId], references: [id])
+  configuracionTramite ConfiguracionTramite? @relation(fields: [configuracionTramiteId, programaId, tipoTramite], references: [id, programaId, tipoTramite], onDelete: Restrict, onUpdate: Cascade)
+  validaciones         ValidacionRequisito[]
 
   @@map("plantillas_requisito")
 }
@@ -174,6 +183,10 @@ enum TipoTramite {
   titulo_segunda_especialidad
   certificado_diplomado
   certificacion_modulos
+  constancia
+  certificado
+  duplicado
+  otro
 }
 
 enum TipoRequisito {
@@ -189,22 +202,24 @@ enum TipoRequisito {
 // ══════════════════════════════════════════════════════════════
 
 model Solicitud {
-  id            Int             @id @default(autoincrement())
-  codigo        String          @unique
-  estudianteId  Int
-  usuarioId     Int
-  programaId    Int
-  tipoTramite   TipoTramite
-  estado        EstadoSolicitud @default(borrador)
-  observaciones String?
-  creadoEn      DateTime        @default(now())
-  actualizadoEn DateTime        @updatedAt
-  presentadoEn  DateTime?
-  aprobadoEn    DateTime?
+  id                     Int             @id @default(autoincrement())
+  codigo                 String          @unique
+  estudianteId           Int
+  usuarioId              Int
+  programaId             Int
+  tipoTramite            TipoTramite
+  configuracionTramiteId Int?
+  estado                 EstadoSolicitud @default(borrador)
+  observaciones          String?
+  creadoEn               DateTime        @default(now())
+  actualizadoEn          DateTime        @updatedAt
+  presentadoEn           DateTime?
+  aprobadoEn             DateTime?
 
-  estudiante Estudiante @relation(fields: [estudianteId], references: [id])
-  usuario    Usuario    @relation("SolicitudEstudiante", fields: [usuarioId], references: [id])
-  programa   Programa   @relation(fields: [programaId], references: [id])
+  estudiante           Estudiante            @relation(fields: [estudianteId], references: [id])
+  usuario              Usuario               @relation("SolicitudEstudiante", fields: [usuarioId], references: [id])
+  programa             Programa              @relation(fields: [programaId], references: [id])
+  configuracionTramite ConfiguracionTramite? @relation(fields: [configuracionTramiteId, programaId, tipoTramite], references: [id, programaId, tipoTramite], onDelete: Restrict, onUpdate: Cascade)
 
   documentos     DocumentoSolicitud[]
   revisiones     Revision[]

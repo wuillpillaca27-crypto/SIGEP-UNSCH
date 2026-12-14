@@ -21,6 +21,10 @@
 15. [Operación y comandos](#15-operación-y-comandos)
 16. [Problemas y soluciones](#16-problemas-y-soluciones)
 17. [Próximos pasos](#17-próximos-pasos)
+18. [Medios de pago (spec 036)](#18-medios-de-pago-spec-036)
+19. [Catálogo de trámites pagables (spec 037)](#19-catálogo-de-trámites-pagables-spec-037)
+20. [Despliegue en AWS (spec 038)](#20-despliegue-en-aws-spec-038)
+21. [Rediseño de Medios de Pago (spec 040)](#21-rediseño-de-medios-de-pago-spec-040)
 
 [Matriz de trazabilidad SDD](matriz-trazabilidad-sdd.md): inventario archivo por archivo y relación con las specs. La carpeta canónica de diseño es `docs/03-diseno-de-software/`.
 
@@ -86,7 +90,7 @@ Cada vez que se agregue una especificación, revisar qué secciones de esta guí
 
 ## 3. Catálogo de especificaciones
 
-El árbol de `main` contiene 32 carpetas de especificación versionadas (001–032); la 033 corresponde a esta documentación. El estado de implementación de cada funcionalidad se determina por su evidencia y no solo por la existencia de su spec. Las carpetas contienen `spec.md` y, según la funcionalidad, `plan.md`, `tasks.md` y artefactos de diseño.
+Al redactar la edición 1.0, el árbol de `main` contenía 32 carpetas de especificación versionadas (001–032); la 033 corresponde a esta documentación. El estado de implementación de cada funcionalidad se determina por su evidencia y no solo por la existencia de su spec. Las carpetas contienen `spec.md` y, según la funcionalidad, `plan.md`, `tasks.md` y artefactos de diseño.
 
 | Spec | Título de la spec | Resumen según la especificación |
 | --- | --- | --- |
@@ -123,6 +127,11 @@ El árbol de `main` contiene 32 carpetas de especificación versionadas (001–0
 | 031 | Escalabilidad de SIGEP para 15 000 a 20 000 personas | Réplicas, PgBouncer, caché e índices; resultado orientativo en la sección 14 |
 | 032 | Pruebas de capacidad distribuidas desde GitHub Actions | Carga desde varios runners de GitHub Actions con cuentas derivadas |
 | 033 | Documentación técnica integral de SIGEP-UNSCH | Este documento y su regla de mantenimiento |
+| 036 | Medios de pago | Registro de pagos y validación de Tesorería (sección 18) |
+| 037 | Catálogo de trámites pagables | “Tramitar y pagar” por programa (sección 19) |
+| 038 | Despliegue en AWS | Demostración en EC2 con Cloudflare Quick Tunnel (sección 20) |
+| 039 | Acceso «Tramitar y pagar» | Entradas desde el menú, el inicio y Mis Trámites |
+| 040 | Rediseño de Medios de Pago | Pantalla de pago con cuatro tarjetas (sección 21) |
 
 ## 4. Arquitectura y stack tecnológico
 
@@ -464,6 +473,25 @@ npm run dev
 
 El entorno de prueba publica Swagger y métricas mientras permanece activo. No imprimas ni copies al repositorio los datos de las cuentas generadas; las contraseñas de demostración no se incluyen en esta guía.
 
+### 15.2.1 Levantar la API y el cliente en local
+
+`iniciar-local.ps1` abre la API en `http://127.0.0.1:8000` y el portal en `http://localhost:3000` contra la base local `sigep_dev`. Desde la raíz del repositorio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\iniciar-local.ps1
+```
+
+Requisitos previos:
+
+- PostgreSQL instalado en Windows, en el puerto 5432, con la base `sigep_dev`.
+- `server/.env` con un `DATABASE_URL` que apunte a `localhost:5432/sigep` o `sigep_dev`; el script rechaza cualquier otro destino.
+- Dependencias instaladas con `npm ci` en `server/` y en `client/`.
+- Cuentas sintéticas creadas con `npm run db:seed:grados-dev` desde `server/`. Sus credenciales quedan en `%LOCALAPPDATA%\SIGEP-UNSCH`, fuera del repositorio.
+
+El script inicia PostgreSQL si está detenido, aplica las migraciones pendientes, abre una ventana por componente y comprueba la salud, el origen permitido y el inicio de sesión. Si los puertos 8000 o 3000 ya están en uso, reutiliza esos procesos. Para terminar, se cierran las dos ventanas.
+
+`iniciar-local.ps1` y `scripts/activar-demo.ps1` se guardan en UTF-8 **con** BOM, porque Windows PowerShell 5.1 daña los acentos sin él. El resto del código y la documentación se guarda sin BOM. El uso de `activar-demo.ps1` está en la [guía del despliegue](../../specs/038-despliegue-oracle-cloudflare/quickstart.md#activar-el-trámite-de-prueba).
+
 ### 15.3 Verificación
 
 ```powershell
@@ -509,9 +537,9 @@ Incidentes de desarrollo anotados como antecedentes. Las correcciones indicadas 
 
 ## 17. Próximos pasos
 
-La spec 033 convierte este documento en la referencia técnica versionada. La siguiente necesidad de capacidad registrada en `main` es realizar una medición definitiva desde generadores separados contra un servidor de pruebas propio y autorizado, usando las salvaguardas de la spec 032.
+La spec 033 convierte este documento en la referencia técnica versionada. La spec 038 documenta una demostración en AWS (sección 20). La siguiente necesidad de capacidad registrada en `main` es realizar una medición definitiva desde generadores separados contra un servidor de pruebas propio y autorizado, usando las salvaguardas de la spec 032.
 
-El despliegue de un servidor y cualquier proveedor externo son propuestas sujetas a una spec aprobada, verificación de costos y cumplimiento de la constitución. Este documento no afirma que Oracle Cloud, Cloudflare u otro servicio estén contratados, aprobados o disponibles gratuitamente. No hay una spec 034 de despliegue integrada en la revisión de `main` usada para esta edición.
+El despliegue de un servidor y cualquier proveedor externo son propuestas sujetas a una spec aprobada, verificación de costos y cumplimiento de la constitución. Este documento no afirma que Oracle Cloud, Cloudflare u otro servicio estén contratados, aprobados o disponibles gratuitamente.
 
 Cada especificación nueva debe actualizar esta guía: revisar qué secciones afecta, contrastar los cambios con archivos versionados, corregir enlaces y ejemplos, y registrar la evidencia sin secretos ni valores de `.env`. Esta regla se mantiene en la sección 2.4 y en la spec 033.
 
@@ -521,10 +549,34 @@ Cada especificación nueva debe actualizar esta guía: revisar qué secciones af
 
 ## 18. Medios de pago (spec 036)
 
-El m?dulo permite al estudiante registrar en SIGEP un pago previo a presentar solicitudes con monto configurado. El servidor toma el importe de `ConfiguracionTramite.monto`; no acepta un importe del cliente. Tesorer?a busca, revisa y decide sobre los pagos, y no puede validar una solicitud propia. Una aprobaci?n habilita la presentaci?n; un pago observado se corrige y reenv?a como el mismo intento, y uno rechazado requiere crear otro. Los tr?mites sin monto conservan el flujo vigente.
+El módulo permite al estudiante registrar en SIGEP un pago previo a presentar solicitudes con monto configurado. El servidor toma el importe de `ConfiguracionTramite.monto`; no acepta un importe del cliente. Tesorería busca, revisa y decide sobre los pagos, y no puede validar una solicitud propia. Una aprobación habilita la presentación; un pago observado se corrige y reenvía como el mismo intento, y uno rechazado requiere crear otro. Los trámites sin monto conservan el flujo vigente.
 
-Los comprobantes PDF, JPG y PNG se validan por su contenido y se limitan a 10 MB. Se guardan en el almacenamiento privado existente y solo los descarga el titular o Tesorer?a (excepto pagos propios). Cada creaci?n, env?o y transici?n registra historial, notificaci?n y auditor?a en transacci?n. La configuraci?n institucional la modifica ?nicamente administraci?n. Los datos de medios sin configuraci?n se muestran como ?no disponible?.
+Los comprobantes PDF, JPG y PNG se validan por su contenido y se limitan a 10 MB. Se guardan en el almacenamiento privado existente y solo los descarga el titular o Tesorería (excepto pagos propios). Cada creación, envío y transición registra historial, notificación y auditoría en transacción. La configuración institucional la modifica únicamente administración. Los datos de medios sin configuración se muestran como «no disponible».
 
-La UNSCH debe proporcionar los datos oficiales antes de habilitar medios: n?meros de Yape y Plin, cuentas bancarias, CCI, titulares, QR institucionales e instrucciones de caja. No se integran ni simulan Yape, Plin o bancos; la confirmaci?n ocurre exclusivamente por validaci?n de Tesorer?a.
+La UNSCH debe proporcionar los datos oficiales antes de habilitar medios: números de Yape y Plin, cuentas bancarias, CCI, titulares, QR institucionales e instrucciones de caja. No se integran ni simulan Yape, Plin o bancos; la confirmación ocurre exclusivamente por validación de Tesorería.
 
-Evidencia de esta continuaci?n: `npx prisma generate` termin? correctamente; `npm test -- --runInBand` pas? en servidor (30 suites, 208 pruebas aprobadas y 1 omitida) y cliente (27 suites, 108 pruebas aprobadas); `node tests/postman/generar-coleccion.js --check` pas? con 23 solicitudes. Newman y humo no pudieron iniciar porque el entorno deneg? acceso al socket de Docker. `npm run lint` conserva cinco errores en archivos base ajenos al m?dulo (`LayoutPublico.tsx`, `hooks/useFetch.ts`, `app/page.tsx`, `jest.config.js` y `jest.setup.ts`); no report? errores en los archivos del m?dulo tras el ajuste. `npm run build` no pudo descargar Inter y Source Serif desde Google Fonts por falta de conexi?n. El flujo positivo Newman registrar?observar?reenviar?aprobar sigue pendiente de una fixture de pago aprobada y no se inventan datos institucionales para crearla.
+Evidencia de esta continuación: `npx prisma generate` terminó correctamente; `npm test -- --runInBand` pasó en servidor (30 suites, 208 pruebas aprobadas y 1 omitida) y cliente (27 suites, 108 pruebas aprobadas); `node tests/postman/generar-coleccion.js --check` pasó con 23 solicitudes. Newman y humo no pudieron iniciar porque el entorno denegó acceso al socket de Docker. `npm run lint` conserva cinco errores en archivos base ajenos al módulo (`LayoutPublico.tsx`, `hooks/useFetch.ts`, `app/page.tsx`, `jest.config.js` y `jest.setup.ts`); no reportó errores en los archivos del módulo tras el ajuste. `npm run build` no pudo descargar Inter y Source Serif desde Google Fonts por falta de conexión. El flujo positivo Newman registrar → observar → reenviar → aprobar sigue pendiente de una fixture de pago aprobada y no se inventan datos institucionales para crearla.
+
+## 19. Catálogo de trámites pagables (spec 037)
+
+`ConfiguracionTramite` ahora tiene identificador propio y una relación de varios trámites por programa. Requisitos y nuevas solicitudes se vinculan a la configuración seleccionada; la migración realiza backfill por programa y tipo, preservando solicitudes antiguas. `GET /api/solicitudes/catalogo` publica exclusivamente configuraciones habilitadas de matrículas activas del estudiante autenticado. El monto permanece autoritativo en servidor; importe nulo se muestra como “Sin costo” y conserva la ruta ordinaria de solicitud.
+
+La interfaz reutiliza los pagos de la spec 036. Mis Trámites muestra el estado más reciente por solicitud. No se agregaron logos externos ni integraciones con Yape, Plin o bancos: se emplean iconos genéricos y los datos oficiales solo proceden de la configuración administrativa. La revisión manual de teclado, lector de pantalla y anchos móviles queda registrada en `specs/037-catalogo-tramites-pagables/quickstart.md`.
+
+El recorrido es: elegir el trámite en `/tramitar-y-pagar`, pagar en `/mis-tramites/pagos?solicitudId=…` y completar los requisitos en `/mis-tramites/solicitudes/continuar?solicitudId=…`, que abre el borrador exacto de la opción elegida. Mis Trámites, Mis solicitudes y Medios de Pago muestran el mismo estado y el enlace “Pagar” o “Ver pago” desde `client/app/mis-tramites/estado-pago.tsx`.
+
+`server/src/migraciones-bom.test.js` falla si alguna migración empieza con BOM, porque PostgreSQL la rechaza. La migración `20261205120000_catalogo_tramites` ya está aplicada en producción: no se modifica ni se renombra.
+
+## 20. Despliegue en AWS (spec 038)
+
+La demostración corre en una instancia EC2 `t8i.small` con Docker Compose y se publica con Cloudflare Quick Tunnel, cuya URL cambia en cada reinicio. La operación, los secretos y la activación del trámite de prueba están en la [guía de la spec 038](../../specs/038-despliegue-oracle-cloudflare/quickstart.md).
+
+El 14 de diciembre de 2026 se hizo una prueba ligera con k6: sin fallos hasta 15 solicitudes/s a la API y con respuestas 429 a 30/s, por el límite de Nginx de 20 solicitudes/s. La capacidad máxima del servidor no está medida; el resultado de la sección 14 corresponde a otro equipo. Siguen pendientes el ensayo de restauración de respaldos, el escaneo externo de puertos y el alta segura de administradores.
+
+## 21. Rediseño de Medios de Pago (spec 040)
+
+La pantalla muestra siempre Yape, Plin, Transferencia y Caja UNSCH. Un medio sin datos oficiales aparece deshabilitado con “No disponible”. El medio elegido muestra su QR o sus datos, los pasos, el aviso de monto exacto y el resumen. “Continuar” abre el registro del número de operación y del comprobante. Un pago enviado o aprobado queda en modo consulta, y uno observado muestra el motivo de Tesorería.
+
+Los iconos son genéricos: los logotipos de Yape y Plin se retiraron porque no se pudo comprobar su origen ([detalle](../../specs/040-rediseno-medios-pago/research.md#origen-de-los-logotipos-retirados-2026-12-14)).
+
+Faltan los datos oficiales de la UNSCH: números y titulares de Yape y Plin, banco, cuenta, CCI y titular, imágenes QR e instrucciones de Caja. Los carga un administrador en `/admin/configuracion/medios-pago`.

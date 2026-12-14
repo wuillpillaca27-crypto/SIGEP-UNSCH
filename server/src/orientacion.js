@@ -1,6 +1,6 @@
 const express = require("express");
 const { randomBytes } = require("node:crypto");
-const { tiposGrado } = require("./solicitudes");
+const { tiposSolicitud } = require("./solicitudes");
 const { crearMemoria } = require("./almacen-efimero");
 
 function texto(valor, maximo) {
@@ -30,7 +30,7 @@ function registrarOrientacion(app, prisma, autenticar, almacen = crearMemoria())
     const programa = texto(entrada.programa, 160);
     const tipoTramite = entrada.tipoTramite || null;
     if (!nombres || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || !asunto || !descripcion ||
-        (entrada.programa && !programa) || (tipoTramite !== null && !tiposGrado.includes(tipoTramite))) {
+        (entrada.programa && !programa) || (tipoTramite !== null && !tiposSolicitud.includes(tipoTramite))) {
       return res.status(400).json({ error: "Revisa el nombre, correo, asunto, trámite y descripción." });
     }
     const consulta = await prisma.consultaOrientacion.create({
