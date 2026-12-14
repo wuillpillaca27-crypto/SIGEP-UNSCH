@@ -1,4 +1,4 @@
-﻿services:
+services:
   postgres:
     image: postgres:18.7
     # pg_stat_statements: consultas más costosas de cada corrida de capacidad (spec 031). Solo en pruebas.

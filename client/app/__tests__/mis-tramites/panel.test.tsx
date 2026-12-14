@@ -16,9 +16,11 @@ it("calcula indicadores desde solicitudes propias y permite marcar notificacione
     historial: [{ id: 21, estadoDespues: "observado", creadoEn: "2026-10-11T12:00:00.000Z", motivo: "Revisar firma" }],
   };
   const solicitudAprobada = { ...solicitud, id: 10, codigo: "SIGEP-TEST-10", validaciones: [], pagos: [{ id: 6, estado: "aprobado", modalidad: "caja_unsch", actualizadoEn: "2026-10-12T12:00:00.000Z" }] };
+  const solicitudPorPagar = { ...solicitud, id: 11, codigo: "SIGEP-TEST-11", estado: "borrador", presentadoEn: null, validaciones: [], documentos: [], historial: [], pagos: [] };
+  const solicitudGratuita = { ...solicitudPorPagar, id: 12, codigo: "SIGEP-TEST-12", configuracionTramite: { ...solicitud.configuracionTramite, nombre: "Constancia gratuita", monto: null } };
   let marcadasTodas = false;
   server.use(
-    http.get("*/api/sigep/solicitudes", () => HttpResponse.json([solicitud, solicitudAprobada])),
+    http.get("*/api/sigep/solicitudes", () => HttpResponse.json([solicitud, solicitudAprobada, solicitudPorPagar, solicitudGratuita])),
     http.get("*/api/sigep/solicitudes/notificaciones", () => HttpResponse.json({
       datos: [
         { id: 3, solicitudId: 9, tipo: "observacion_registrada", mensaje: "Hay una observación", leida: false, creadoEn: "2026-10-11T12:00:00.000Z", leidaEn: null },
@@ -38,10 +40,13 @@ it("calcula indicadores desde solicitudes propias y permite marcar notificacione
   </PerfilEstudiante.Provider>);
 
   expect(await screen.findByText("Actividad reciente")).toBeInTheDocument();
-  const pagar = screen.getByRole("link", { name: "Pagar" });
-  const verPago = screen.getByRole("link", { name: "Ver pago" });
-  expect(pagar).toHaveAttribute("href", "/mis-tramites/pagos?solicitudId=9");
-  expect(verPago).toHaveAttribute("href", "/mis-tramites/pagos?solicitudId=10");
+  const pagos = within(screen.getByRole("region", { name: "Pagos por solicitud" }));
+  const pagar = pagos.getByRole("link", { name: /^Pagar: Grado de Doctor/ });
+  expect(pagar).toHaveAttribute("href", "/mis-tramites/pagos?solicitudId=11");
+  expect(pagos.getAllByRole("link", { name: /^Ver pago: Grado de Doctor/ }).map((enlace) => enlace.getAttribute("href")))
+    .toEqual(["/mis-tramites/pagos?solicitudId=9", "/mis-tramites/pagos?solicitudId=10"]);
+  for (const estado of ["Pendiente de pago", "Observado", "Aprobado"]) expect(pagos.getByText(estado)).toHaveClass("badge");
+  expect(pagos.queryByText(/Constancia gratuita/)).not.toBeInTheDocument();
   const indicadorObservado = screen.getAllByText("Observaciones pendientes", { exact: true }).find((elemento) => elemento.closest("a"));
   expect(indicadorObservado?.closest("a")).toHaveTextContent("1");
   expect(screen.getByText("Hay una observación")).toBeInTheDocument();

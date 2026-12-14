@@ -1,4 +1,4 @@
-﻿# Implementation Plan: Rediseño visual de Medios de Pago
+# Implementation Plan: Rediseño visual de Medios de Pago
 
 **Branch**: `039-tramitar-pagar-037` | **Date**: 2026-12-10 | **Spec**: [spec.md](spec.md)
 
@@ -32,7 +32,7 @@ Ajustar la presentación de `/mis-tramites/pagos` al diseño de referencia usand
 
 1. Mantener las llamadas actuales de perfil, solicitud, configuración de medios y pagos en `client/app/components/MediosPago.tsx`.
 2. Reordenar solo el marcado visual: migas, banner, tarjetas iguales, detalle con QR/datos, resumen y acciones.
-3. Mostrar tarjetas a partir de los medios activos entregados por la configuración actual y usar fallback “Medio no disponible” si falta un dato.
+3. Mostrar siempre las cuatro tarjetas y deshabilitar con “No disponible” las que la configuración actual no declare disponibles.
 4. Añadir una navegación lateral visual para Mis Trámites con “Medios de Pago” activa en `client/app/mis-tramites/pagos/page.tsx`; conservar la envoltura institucional actual.
 5. Ajustar la hoja existente y la nueva hoja de la navegación para escritorio, móvil y foco visible.
 6. Añadir o adaptar pruebas existentes de cliente para validar datos y presentación; probar visualmente con captura antes/después.
@@ -63,7 +63,13 @@ client/app/__tests__/mis-tramites/pagos.test.tsx
 
 ## Alcance y dependencias
 
-- No se cambian las funciones `cargar`, `continuar`, `enviar`, `copiar` y `descargarQr` ni sus contratos.
+- Las funciones `cargar`, `continuar`, `enviar`, `copiar` y `descargarQr` usan los mismos servicios y contratos. En la integración del 2026-12-14 se ajustaron para validar el archivo antes de enviarlo, conservar los datos si falla la red y mostrar en modo consulta un pago ya enviado.
 - No se alteran configuración, monto, estados de pago, aprobación de Tesorería ni persistencia.
 - Los nombres e iconos genéricos bastan mientras no se entreguen logos oficiales.
 - No hay dependencias externas pendientes para esta entrega.
+
+## Integración con las specs 037 y 038 (2026-12-14)
+
+- `client/app/mis-tramites/estado-pago.tsx` concentra el estado del pago y el enlace Pagar/Ver pago que usan Mis Trámites, Mis solicitudes y Medios de Pago.
+- `client/app/mis-tramites/solicitudes/continuar/page.tsx` retoma el borrador exacto elegido en el catálogo, también para constancias y duplicados.
+- `client/app/admin/tesoreria/page.tsx` nombra “Iniciar revisión” a la acción que pasa el pago a revisión.

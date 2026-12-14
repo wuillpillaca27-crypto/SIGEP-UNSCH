@@ -1,4 +1,4 @@
-﻿// /ayuda — página de ayuda y contacto institucional
+// /ayuda — página de ayuda y contacto institucional
 import Orientacion from "./orientacion";
 
 export default function AyudaPage() {

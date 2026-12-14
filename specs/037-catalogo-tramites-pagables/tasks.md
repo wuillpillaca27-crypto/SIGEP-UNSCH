@@ -56,7 +56,7 @@
 - [X] T016 [US2] Completar pruebas Jest existentes de selección/`aria-pressed`, medio no disponible, datos/QR/instrucciones, copia accesible, monto oficial, resumen de sesión/estado, errores de carga y confirmación del servidor en `client/app/__tests__/mis-tramites/pagos.test.tsx`.
 - [X] T017 [US2] Añadir pruebas responsive y de accesibilidad automatizable (roles, etiquetas, foco/teclado, anuncios y orden del resumen) a `client/app/__tests__/mis-tramites/pagos.test.tsx`.
 - [ ] T018 [US2] Completar pruebas de integración Postman/Newman del flujo existente de registrar operación y comprobante hasta la respuesta pendiente de Tesorería en `tests/postman/generar-coleccion.js` y `tests/postman/coleccion-api.json`.
-Pendiente justificado: Docker no permite acceder a npipe:////./pipe/docker_engine, por lo que Newman no alcanza el API local. Destino: volver a ejecutar con Docker disponible.
+  Pendiente justificado: Docker ya funciona y el recorrido completo está cubierto por Jest contra PostgreSQL (`server/src/pagos-presentacion.test.js`, `server/src/pagos-tesoreria.test.js`), pero el permiso automático del entorno bloqueó la ampliación de la colección con el flujo de operación y comprobante. Destino: ampliar `generar-coleccion.js` cuando la persona responsable autorice ese cambio.
 
 ### Implementación de Historia 2
 
@@ -94,9 +94,18 @@ Pendiente justificado: Docker no permite acceder a npipe:////./pipe/docker_engin
 - [X] T029 [P] Actualizar pruebas de regresión de opciones y configuración académica para respuestas anteriores y múltiples trámites en `server/src/solicitudes.test.js` y `server/src/administracion.test.js`.
 - [X] T030 Revisar estilos y breakpoints para evitar duplicar componentes y asegurar paleta institucional y distribución móvil en `client/app/components/MediosPago.tsx` y `client/app/tramitar-y-pagar/page.tsx`.
 - [ ] T031 Sincronizar `specs/037-catalogo-tramites-pagables/quickstart.md` con comandos ejecutados y resultados; correr validación de migración/datos, `server` Jest/Newman, `client` Jest/lint/build, humo y revisiones automatizadas/manuales indicadas.
-Pendiente justificado: Jest server/client pasan (35/30 suites); Docker bloquea Newman/humo/limitador, lint conserva errores base, build requiere red a Google Fonts y falta revisión manual en dispositivo/lector de pantalla. Destino: ejecutar validación final en entorno Docker/red y concluir revisión manual.
+  Pendiente justificado: la validación automática terminó correctamente el 14/12/2026 (resultados en `quickstart.md`); falta la revisión manual con lector de pantalla y en un teléfono físico. Destino: registrarla en `quickstart.md` antes de publicar en producción.
 - [X] T032 Verificar todos los archivos nuevos/editados de la funcionalidad en UTF-8 sin BOM y revisar el diff final de `server/`, `client/`, `tests/` y `specs/037-catalogo-tramites-pagables/`.
 - [X] T033 Actualizar la documentación de backend, base de datos, seguridad y pruebas, además de la matriz de trazabilidad SDD para la spec 037 en `docs/05-documentacion-integral/` y `docs/05-documentacion-integral/matriz-trazabilidad-sdd.md`.
+
+---
+
+## Fase 7: Integración con las specs 038 y 040 (2026-12-14)
+
+- [X] T034 [US1] Retomar desde Mis solicitudes el borrador exacto del catálogo, conservando su configuración, en `client/app/mis-tramites/solicitudes/continuar/page.tsx`, `client/app/grados-titulos/iniciar-solicitud/asistente.tsx` y `client/app/mis-tramites/expedientes/seguimiento.tsx`.
+- [X] T035 Añadir una prueba que falle si una migración empieza con BOM en `server/src/migraciones-bom.test.js`, sin modificar `20261205120000_catalogo_tramites`.
+- [X] T036 Corregir textos dañados y completar los contratos de pagos, QR, Tesorería y administración de trámites en `server/openapi.json`.
+- [X] T037 Incorporar `iniciar-local.ps1` y `scripts/activar-demo.ps1` en UTF-8 con BOM y documentar su uso en `docs/05-documentacion-integral/README.md` y `specs/038-despliegue-oracle-cloudflare/quickstart.md`.
 
 ---
 

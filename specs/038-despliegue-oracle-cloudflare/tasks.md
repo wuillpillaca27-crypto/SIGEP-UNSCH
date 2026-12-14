@@ -25,22 +25,29 @@
 
 **Propósito**: completar la evidencia que no se incluyó en el estado compartido.
 
-- [ ] T013 [P] Obtener el informe de k6 de esta instancia y registrar solicitudes/s, p95, errores, duración, fecha y límites en `specs/038-despliegue-oracle-cloudflare/quickstart.md`; si no hubo prueba, dejar explícito “capacidad de esta EC2 no medida”. No reutilizar cifras de otro hardware.
+- [X] T013 [P] Obtener el informe de k6 de esta instancia y registrar solicitudes/s, p95, errores, duración, fecha y límites en `specs/038-despliegue-oracle-cloudflare/quickstart.md`; si no hubo prueba, dejar explícito “capacidad de esta EC2 no medida”. No reutilizar cifras de otro hardware.
 - [ ] T014 Verificar desde un origen externo el cierre de los puertos no SSH y el rechazo de SSH desde una dirección no autorizada; registrar evidencia sin divulgar la dirección del administrador en `specs/038-despliegue-oracle-cloudflare/quickstart.md`.
-- [ ] T015 Verificar externamente `/api-docs` y Grafana además de `/metrics`, y registrar estados observados en `specs/038-despliegue-oracle-cloudflare/quickstart.md`.
+  Pendiente justificado: requiere escanear la IP pública desde una red ajena a la del administrador, y esa IP no se guarda en el repositorio. Destino: el operador de AWS ejecuta la comprobación y la anota en `quickstart.md`.
+- [X] T015 Verificar externamente `/api-docs` y Grafana además de `/metrics`, y registrar estados observados en `specs/038-despliegue-oracle-cloudflare/quickstart.md`.
 - [ ] T016 Probar que el respaldo periódico se creó, validar su integridad y ensayar restauración en un entorno aislado; registrar el resultado y el destino de copia en `specs/038-despliegue-oracle-cloudflare/quickstart.md`.
+  Pendiente justificado: requiere entrar por SSH a la instancia y un entorno aislado para restaurar; no se autorizó ese acceso en esta entrega. Destino: ensayo del operador antes de confiar en los respaldos, registrado en `quickstart.md`.
 
 ## Fase 3: Preparación para producción institucional
 
 **Propósito**: cerrar diferencias entre una demostración con cuentas de prueba y operación productiva.
 
 - [ ] T017 Crear `crear-administrador` que dé de alta una única cuenta con contraseña aleatoria y nunca ejecute sembrado demo; agregar prueba del flujo en `server/scripts/crear-administrador.js` y su suite Jest correspondiente.
+  Pendiente justificado: es una función nueva de administración, fuera del alcance de “Tramitar y pagar”. Destino: spec propia antes de usar el sistema en producción institucional.
 - [ ] T018 Automatizar la validación de la política de ingreso SSH, puertos cerrados y actualizaciones de seguridad del host en GitHub Actions; agregar pruebas de configuración en `tests/despliegue/seguridad-infraestructura.test.js` y extender `.github/workflows/produccion.yml`.
+  Pendiente justificado: añade reglas de CI para la infraestructura, fuera del alcance de “Tramitar y pagar”. Destino: spec propia antes de usar el sistema en producción institucional.
 - [ ] T019 Definir un procedimiento seguro para mover/retener respaldos y restaurarlos fuera de la instancia, sin añadir un servicio con costo no aprobado, en `deploy/` y `docs/05-documentacion-integral/README.md`.
+  Pendiente justificado: la UNSCH debe definir dónde y cuánto tiempo conservar los respaldos, sin un servicio con costo no aprobado. Destino: decisión institucional y, después, `deploy/` y la documentación integral.
 - [ ] T020 Evaluar el túnel con nombre y dominio propio como mejora futura; si se implementa, mantener `TUNNEL_TOKEN` solo en `deploy/.env.prod` o GitHub Secrets y actualizar contrato/pruebas en `deploy/docker-compose.prod.yml` y `tests/despliegue/tunel-publicacion.test.js`.
+  Pendiente justificado: es una mejora futura que necesita un dominio propio, todavía no disponible. Destino: reabrir cuando la UNSCH asigne el dominio.
 - [X] T021 Actualizar las decisiones, modelo operativo, contratos, quickstart y esta lista de tareas para reflejar el despliegue real AWS en `specs/038-despliegue-oracle-cloudflare/`.
-- [ ] T022 Actualizar documentación integral y matriz de trazabilidad con el estado AWS, resultados comprobados y pendientes en `docs/05-documentacion-integral/README.md` y `docs/05-documentacion-integral/matriz-trazabilidad-sdd.md`.
+- [X] T022 Actualizar documentación integral y matriz de trazabilidad con el estado AWS, resultados comprobados y pendientes en `docs/05-documentacion-integral/README.md` y `docs/05-documentacion-integral/matriz-trazabilidad-sdd.md`.
 - [ ] T023 Ejecutar pruebas automatizadas de Docker/Compose y producción y comprobar las cinco verificaciones `[OK]` de `probar-todo.ps1` y cero pendientes de `verificar-sdd.ps1`; registrar resultados reales en `specs/038-despliegue-oracle-cloudflare/quickstart.md`.
+  Pendiente justificado: `probar-todo.ps1` dio 5 [OK] y `verificar-sdd.ps1` 0 pendientes el 14/12/2026; falta construir y probar las imágenes de producción con estos cambios, para no reemplazar el entorno local en uso. Destino: workflow `produccion.yml` al abrir el Pull Request.
 
 ## Dependencias
 

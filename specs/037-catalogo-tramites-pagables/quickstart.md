@@ -1,6 +1,6 @@
 # Quickstart de validación – Spec 037
 
-Guía de comprobación para la implementación; aún no registra resultados de ejecución. Requiere Node/npm y PostgreSQL local con Docker según la configuración existente. Mantener secretos solo en configuración local.
+Guía de comprobación. El resultado vigente es el del 14/12/2026, al final; los registros anteriores se conservan como historial. Requiere Node/npm y PostgreSQL local con Docker según la configuración existente. Mantener secretos solo en configuración local.
 
 ## Base de datos
 
@@ -66,3 +66,19 @@ Automatizar roles, nombres accesibles, etiquetas, `aria-pressed` y anuncios de e
 - `npm test -- --runInBand` (`client/`) tras añadir QR/copia/teclado/responsive: 30 suites, 117 pruebas aprobadas.
 - `npm run lint` tras corregir advertencias del módulo: quedan 5 errores existentes ajenos al cambio en `LayoutPublico.tsx`, `hooks/useFetch.ts`, `app/page.tsx`, `jest.config.js` y `jest.setup.ts`; el módulo de pagos no reporta lint.
 - `client/app/components/MediosPago.module.css` se comprueba en prueba: 2 columnas debajo de 900 px, una columna debajo de 520 px y foco visible. La comprobación visual en dispositivos/lector de pantalla sigue siendo manual.
+
+## Resultado vigente (2026-12-14)
+
+| Comprobación | Resultado |
+|---|---|
+| `probar-todo.ps1` | 5 [OK]: Jest server, Jest client, Newman, k6 humo y k6 limitador |
+| Jest en `server/` | 36 suites; 239 pruebas correctas y 1 omitida |
+| Jest en `client/` | 31 suites; 141 pruebas correctas |
+| `node tests/postman/generar-coleccion.js --check` | Correcto, 24 solicitudes |
+| `npm run build` en `client/` | Correcto al segundo intento; el primero se detuvo por un aviso de seguridad de Next.js 16.4.3 |
+| `npm run lint` en `client/` | 5 errores anteriores a este cambio, ninguno en los archivos de la funcionalidad |
+| `verificar-sdd.ps1` | 0 pendientes sin justificar |
+| `iniciar-local.ps1` | API, cliente e inicio de sesión verificados; sin migraciones pendientes |
+| `scripts/activar-demo.ps1` | Sintaxis, acentos, URL obligatoria, HTTPS y detección de la API comprobados en PowerShell 5.1. No se ejecutó la activación completa |
+
+Siguen pendientes el flujo de operación y comprobante en Postman (T018) y la revisión con lector de pantalla y teléfono físico (T031).

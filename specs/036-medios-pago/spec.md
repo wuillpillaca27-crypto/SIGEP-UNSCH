@@ -1,4 +1,4 @@
-﻿# Feature Specification: Módulo de Medios de Pago de SIGEP-UNSCH
+# Feature Specification: Módulo de Medios de Pago de SIGEP-UNSCH
 
 **Feature Branch**: `[036-medios-pago]`
 **Created**: 2026-12-05

@@ -1,4 +1,4 @@
-﻿// /grados-titulos — página pública informativa
+// /grados-titulos — página pública informativa
 import Link from "next/link";
 
 export default function GradosTitulosPage() {

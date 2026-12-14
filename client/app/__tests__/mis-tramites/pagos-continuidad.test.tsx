@@ -14,14 +14,14 @@ const mockPush = jest.fn();
 function renderPago() {
   return render(<AppRouterContext.Provider value={{ push: mockPush } as never}><MediosPago solicitudId={4} /></AppRouterContext.Provider>);
 }
-function fetchPago({ estado = "observado", requerido = true, crear = false } = {}) {
+function fetchPago({ estado = "observado", requerido = true, crear = false, historial = [] as object[] } = {}) {
   let iniciados = crear;
   global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.includes("/medios")) return { ok: true, json: async () => [{ modalidad: "caja_unsch", habilitado: true, disponible: true, instrucciones: "Paga en caja" }] } as Response;
     if (url.includes("/configuracion")) return { ok: true, json: async () => ({ requerido, monto: requerido ? "125.50" : null, nombreTramite: "Constancia", programa: "Maestría" }) } as Response;
     if (init?.method === "POST" && url.includes("/solicitudes/4/pagos")) { iniciados = true; return { ok: true, json: async () => ({ id: 10 }) } as Response; }
-    if (url.endsWith("/solicitudes/4/pagos")) return { ok: true, json: async () => iniciados ? [{ ...pago, id: 10, estado: "pendiente_pago" }] : [{ ...pago, estado }] } as Response;
+    if (url.endsWith("/solicitudes/4/pagos")) return { ok: true, json: async () => iniciados ? [{ ...pago, id: 10, estado: "pendiente_pago" }] : [{ ...pago, estado, historial }] } as Response;
     return { ok: true, json: async () => ({}) } as Response;
   }) as typeof fetch;
 }
@@ -52,7 +52,32 @@ test("permite reenviar pago observado, subir comprobante y confirma solo tras é
   fireEvent.submit(enviar.closest("form")!);
   expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("/pagos/9/operacion"), expect.objectContaining({ method: "PATCH" }));
   await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("/pagos/9/comprobante"), expect.objectContaining({ method: "PUT" })));
-  expect(await screen.findAllByText(/Pago enviado a/)).toHaveLength(2);
+  expect(await screen.findByText(/Pago enviado a validación de Tesorería/)).toBeInTheDocument();
+});
+
+test("un pago observado muestra el motivo y la acción siguiente", async () => {
+  fetchPago({ historial: [
+    { estadoDespues: "observado", motivo: "Motivo anterior", creadoEn: "2026-12-01T10:00:00.000Z" },
+    { estadoDespues: "observado", motivo: "El comprobante no es legible", creadoEn: "2026-12-02T10:00:00.000Z" },
+  ] });
+  renderPago();
+  const estado = await screen.findByRole("region", { name: "Estado del pago" });
+  expect(estado).toHaveTextContent("Motivo de Tesorería: El comprobante no es legible");
+  expect(estado).not.toHaveTextContent("Motivo anterior");
+  expect(estado).toHaveTextContent("vuelve a enviar el comprobante");
+  expect(screen.getByRole("link", { name: "Ver comprobante enviado" })).toHaveAttribute("href", expect.stringContaining("/pagos/9/comprobante"));
+});
+
+test.each(["pendiente_validacion", "en_revision", "aprobado"])("un pago %s es de solo consulta y permite completar los requisitos", async (estado) => {
+  fetchPago({ estado });
+  const user = userEvent.setup();
+  renderPago();
+  expect(await screen.findByRole("region", { name: "Estado del pago" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Continuar" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Medios de pago" })).not.toBeInTheDocument();
+  expect(screen.getByRole("complementary", { name: "Resumen del pago" })).toHaveTextContent("Pago en Caja UNSCH");
+  await user.click(await screen.findByRole("button", { name: "Completar requisitos" }));
+  expect(mockPush).toHaveBeenCalledWith("/mis-tramites/solicitudes/continuar?solicitudId=4");
 });
 
 test("un pago rechazado puede iniciar un nuevo intento desde la solicitud", async () => {

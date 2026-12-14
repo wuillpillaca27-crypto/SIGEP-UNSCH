@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useContext, useEffect, useState } from "react";
 import { estadoVisible, solicitudes, type Notificacion, type Solicitud } from "../grados-titulos/solicitudes-api";
 import { SelloPosgrado } from "../grados-titulos/orientacion";
+import EstadoPago, { requierePago } from "./estado-pago";
 import { PerfilEstudiante } from "./sesion";
 import styles from "../grados-titulos/orientacion.module.css";
 
@@ -102,16 +103,11 @@ export default function MisTramites() {
       </section> : null}
       {lista && <section className={styles.panel} aria-labelledby="pagos-solicitudes">
         <h2 id="pagos-solicitudes">Pagos por solicitud</h2>
-        {!lista.some((solicitud) => solicitud.configuracionTramite?.monto != null) && <p>No tienes solicitudes con pago configurado.</p>}
-        <ul className={styles.lista}>{lista.filter((solicitud) => solicitud.configuracionTramite?.monto != null).map((solicitud) => {
-          const pago = solicitud.pagos?.[0];
-          const estado = pago?.estado ?? "pendiente_pago";
-          const aprobado = estado === "aprobado";
-          return <li key={`pago-${solicitud.id}`}>
-            <span>{solicitud.configuracionTramite?.nombre ?? solicitud.codigo} · {estadoVisible(estado)}</span>{" "}
-            <Link href={`/mis-tramites/pagos?solicitudId=${solicitud.id}`}>{aprobado ? "Ver pago" : "Pagar"}</Link>
-          </li>;
-        })}</ul>
+        {!lista.some(requierePago) && <p>No tienes solicitudes con pago configurado.</p>}
+        <ul className={styles.lista}>{lista.filter(requierePago).map((solicitud) => <li key={`pago-${solicitud.id}`}>
+          <p>{solicitud.configuracionTramite?.nombre ?? solicitud.codigo} · {solicitud.programa.nombre}</p>
+          <EstadoPago solicitud={solicitud} />
+        </li>)}</ul>
       </section>}
       <div className={styles.campos}>
         {opciones.map(([ruta, titulo, descripcion]) => (

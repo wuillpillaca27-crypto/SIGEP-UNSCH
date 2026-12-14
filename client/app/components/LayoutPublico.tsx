@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 // ─────────────────────────────────────────────────────────────
 //  LayoutPublico — envuelve todas las páginas públicas con
 //  NavbarPublica + footer + AccesibilidadWidget

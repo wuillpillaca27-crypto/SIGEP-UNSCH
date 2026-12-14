@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 // /verificar-documento — verificación pública por código único o QR
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";

@@ -37,8 +37,9 @@ const motivos: Record<NonNullable<OpcionesSolicitud["motivo"]>, (programa: strin
   matricula_no_habilitada: (programa) => `La matrícula de ${programa} no está habilitada para solicitar este trámite. Consulta su estado con la Escuela de Posgrado.`,
 };
 
-export default function Asistente({ seleccion, programaInicial, certificaciones = false, navegar = navegarAlLogin }: {
-  seleccion?: string; programaInicial?: string; certificaciones?: boolean; navegar?: (destino: string) => void;
+// solicitudInicial retoma un borrador concreto: un programa puede ofrecer varios trámites del mismo tipo.
+export default function Asistente({ seleccion, programaInicial, certificaciones = false, solicitudInicial, navegar = navegarAlLogin }: {
+  seleccion?: string; programaInicial?: string; certificaciones?: boolean; solicitudInicial?: number; navegar?: (destino: string) => void;
 }) {
   const [perfil, setPerfil] = useState<Perfil>();
   const [opciones, setOpciones] = useState<OpcionesSolicitud>();
@@ -51,12 +52,16 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
 
-  const compatibles = (opciones?.programas ?? []).filter(({ tramites }) => tramites.some(({ clave }) =>
+  const retomada: OpcionesSolicitud["programas"][number] | undefined = solicitudInicial && solicitud?.programa.id ? {
+    id: solicitud.programa.id, nombre: solicitud.programa.nombre, tipo: "", activo: true,
+    tramites: [{ clave: "borrador", nombre: solicitud.configuracionTramite?.nombre ?? solicitud.tipoTramite, tipoTramite: solicitud.tipoTramite, requisitos: [] }],
+  } : undefined;
+  const compatibles = retomada ? [retomada] : (opciones?.programas ?? []).filter(({ tramites }) => tramites.some(({ clave }) =>
     seleccion ? clave === seleccion : esCertificacion(clave) === certificaciones));
   const programaSeleccionado = programaId ? compatibles.find((item) => String(item.id) === programaId) : undefined;
   const programa = programaSeleccionado ?? (compatibles.length === 1 ? compatibles[0] : undefined);
   const programaIdVisible = programa ? String(programa.id) : "";
-  const tramite = (programa ?? compatibles[0])?.tramites.find(({ clave }) => seleccion ? clave === seleccion : esCertificacion(clave) === certificaciones);
+  const tramite = retomada ? retomada.tramites[0] : (programa ?? compatibles[0])?.tramites.find(({ clave }) => seleccion ? clave === seleccion : esCertificacion(clave) === certificaciones);
   const alternativas = opciones?.programas.flatMap((item) => item.tramites.map((disponible) => ({ ...disponible, programa: item })));
   const registro = opciones?.matriculas?.find((item) => item.id === programa?.id);
 
@@ -88,13 +93,25 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
         setCargando(false);
         return;
       }
+      if (solicitudInicial) {
+        const propias = await solicitudes.listar();
+        if (!vigente) return;
+        const borrador = propias.datos?.find(({ id, estado }) => id === solicitudInicial && estado === "borrador");
+        if (!borrador) {
+          setError(propias.datos ? "No se encontró ese borrador en tu cuenta." : propias.error ?? "No se pudo consultar el borrador.");
+          setCargando(false);
+          return;
+        }
+        setSolicitud(borrador);
+        setPaso(2);
+      }
       setOpciones(elegibilidad.datos);
       setProgramaId(programaInicial ?? "");
       setCargando(false);
     }
     void cargar();
     return () => { vigente = false; };
-  }, [navegar, seleccion, certificaciones, programaInicial, intento]);
+  }, [navegar, seleccion, certificaciones, programaInicial, solicitudInicial, intento]);
 
   const documentosPendientes = useMemo(() => {
     if (!solicitud) return [];
@@ -112,7 +129,9 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
 
   async function asegurarBorrador() {
     if (!programa || !tramite) throw new Error("Selecciona un programa y un trámite habilitados.");
-    const respuesta = await solicitudes.crear(tramite.tipoTramite, programa.id);
+    const respuesta = await (retomada
+      ? solicitudes.crear(tramite.tipoTramite, programa.id, solicitud?.configuracionTramiteId ?? undefined)
+      : solicitudes.crear(tramite.tipoTramite, programa.id));
     if (!respuesta.datos) {
       if (redirigirSiVence(respuesta.estadoHttp, respuesta.codigo)) return null;
       throw new Error(respuesta.error ?? "No se pudo guardar el borrador.");
@@ -284,7 +303,7 @@ export default function Asistente({ seleccion, programaInicial, certificaciones 
           {paso === 4 && solicitud && (
             <>
               <h4>Confirma tu solicitud</h4>
-              <MediosPago solicitudId={solicitud.id} />
+              <MediosPago solicitudId={solicitud.id} integrado />
               <dl className={styles.datos}>
                 <div><dt>Estudiante</dt><dd>{perfil.nombres} {perfil.apellidos}</dd></div>
                 <div><dt>Documento</dt><dd>{perfil.dni}</dd></div>

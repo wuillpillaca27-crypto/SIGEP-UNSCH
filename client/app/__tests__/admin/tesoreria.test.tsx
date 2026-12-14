@@ -21,8 +21,20 @@ test("muestra pagos, filtros accesibles y reporte; permite acciones de revisión
   expect(screen.getByRole("link", { name: "Ver comprobante" })).toHaveAttribute("href", expect.stringContaining("/pagos/1/comprobante"));
   expect(screen.getByRole("button", { name: "Aprobar" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Observar" })).toBeInTheDocument();
+  expect(screen.getByText("En revisión de Tesorería")).toBeInTheDocument();
   const buscar = screen.getByLabelText("Buscar estudiante, trámite u operación");
   buscar.focus();
   expect(buscar).toHaveFocus();
   expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+});
+
+test("un pago recién enviado se toma en revisión y no ofrece comprobante si no existe", async () => {
+  const nuevo = { ...pago, estado: "pendiente_validacion", comprobanteNombre: null };
+  global.fetch = jest.fn(async (input: RequestInfo | URL) => ({ ok: true, json: async () => ({ datos: String(input).includes("/reporte") ? [] : [nuevo], pagina: 1, limite: 25, total: 1 }) }) as Response) as typeof fetch;
+  render(<TesoreriaPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Iniciar revisión" }));
+  await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("/tesoreria/pagos/1/estado"),
+    expect.objectContaining({ method: "PATCH", body: JSON.stringify({ estado: "en_revision", motivo: null }) })));
+  expect(screen.queryByRole("link", { name: "Ver comprobante" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
 });

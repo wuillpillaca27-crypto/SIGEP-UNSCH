@@ -1,6 +1,6 @@
 # Guía rápida de operación: SIGEP en AWS
 
-Esta guía refleja la demostración ya desplegada en AWS. No contiene llaves ni contraseñas. La URL pública de Cloudflare es temporal, y los resultados de capacidad k6 no se completan hasta adjuntar las cifras del servidor EC2.
+Esta guía refleja la demostración ya desplegada en AWS. No contiene llaves ni contraseñas. La URL pública de Cloudflare es temporal.
 
 ## Datos de la instancia
 
@@ -82,6 +82,21 @@ Guardar credenciales generadas solo en `~/sigep-cuentas` del servidor: directori
 
 Antes de producción real, implementar y probar `crear-administrador`: crea un único administrador con contraseña aleatoria, no ejecuta el seed demo y escribe credenciales solo en un archivo protegido.
 
+### Activar el trámite de prueba
+
+`scripts/activar-demo.ps1` publica el trámite 1 del programa 1 con un requisito y con Caja UNSCH, para recorrer “Tramitar y pagar” sin datos oficiales. Todo lo que crea lleva la marca **PRUEBA - NO PAGAR**. Se ejecuta desde la raíz del repositorio, en Windows PowerShell 5.1:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\activar-demo.ps1 -BaseUrl https://<url-actual-del-tunel>
+powershell -ExecutionPolicy Bypass -File .\scripts\activar-demo.ps1 -BaseUrl https://<url-actual-del-tunel> -Desactivar
+```
+
+- `-BaseUrl` es obligatorio: la URL del túnel cambia en cada reinicio. Solo se admite HTTP en `localhost`, `127.0.0.1` y `::1`.
+- Detecta si la API está en `/api/sigep` (portal) o en `/api` (API local).
+- Pide la cuenta de administrador y su contraseña como `SecureString`; no las guarda. Antes de cambiar algo pide escribir `ACTIVAR PRUEBA` o `DESACTIVAR PRUEBA`.
+- El trámite 1 debe existir con un monto de 100.00; si no coincide, el script se detiene. No cambia el nombre ni el monto del trámite.
+- Los medios de pago son globales. Al activar, se detiene si encuentra un medio habilitado que no sea el de prueba. `-Desactivar` apaga los cuatro medios: no usarlo cuando ya haya datos oficiales.
+
 ## Verificación observada
 
 | Comprobación de la puesta en marcha | Resultado recibido |
@@ -91,12 +106,26 @@ Antes de producción real, implementar y probar `crear-administrador`: crea un �
 | Portal en `http://localhost:8080` | HTTP 200 |
 | Portal por el túnel público | HTTP 200 |
 | `/metrics` desde Internet | HTTP 404 |
+| `/api-docs` desde Internet (14/12/2026) | HTTP 404 |
+| `/grafana` desde Internet (14/12/2026) | HTTP 404 |
+| `/api/sigep/salud` desde Internet (14/12/2026) | HTTP 200 |
 
-No se recibió evidencia de `/api-docs`, Grafana, restauración de respaldo ni escaneo externo de puertos. No marcarlos como verificados hasta ejecutar esas comprobaciones.
+No hay evidencia de restauración de respaldo ni de escaneo externo de puertos. No marcarlos como verificados hasta ejecutar esas comprobaciones.
 
 ## Medición de capacidad
 
-**Estado**: pendiente de ingresar el resultado real de k6 en esta instancia: solicitudes/s, p95, errores, duración y fecha. Si no se ejecutó k6, registrar “capacidad de esta EC2 no medida”. No extrapolar el dato de 15 000–20 000 personas probado en otro hardware.
+**Prueba ligera del 14/12/2026, 08:25–08:30**, con k6 2.4.0 desde una laptop y a través del túnel, solo con lecturas públicas:
+
+| Escalón | Duración | p95 (ms) | Fallos |
+|---|---:|---:|---:|
+| API, 5 a 15 solicitudes/s | 2 min | 163,0 como máximo | 0 % |
+| API, 30 solicitudes/s | 30 s | 158,3 | 28,89 % (260 respuestas 429) |
+| Portada, 2 y 5 solicitudes/s | 1 min | 214,6 como máximo | 0 % |
+
+Total: 2764 peticiones, p95 de 166,1 ms y p99 de 192,9 ms. El detalle está en [EVIDENCIA-K6.md](resultados/EVIDENCIA-K6.md).
+
+- Los 429 provienen del límite de Nginx (20 solicitudes/s por IP), no de saturación. `deploy/nginx/nginx.conf` limita por `$binary_remote_addr` y no configura `real_ip`, así que detrás del túnel las personas comparten ese límite. Conviene corregirlo antes de abrir el portal a más usuarios.
+- **La capacidad máxima de esta EC2 no está medida.** La cifra de 15 000–20 000 personas corresponde a otro hardware y no se le puede atribuir.
 
 ## Detener, reiniciar y costos
 

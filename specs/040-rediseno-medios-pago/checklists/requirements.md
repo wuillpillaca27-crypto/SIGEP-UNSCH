@@ -1,4 +1,4 @@
-﻿# Specification Quality Checklist: Rediseño visual de Medios de Pago
+# Specification Quality Checklist: Rediseño visual de Medios de Pago
 
 **Purpose**: Validate specification completeness and quality before planning
 **Created**: 2026-12-10
@@ -31,4 +31,5 @@
 
 ## Notes
 
+- 2026-12-14: FR-002 y SC-001 se alinearon con 037 FR-009 (cuatro tarjetas, las no configuradas deshabilitadas).
 - Existing payment data, endpoints, and Tesorería review remain authoritative.

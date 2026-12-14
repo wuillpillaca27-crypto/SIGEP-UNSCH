@@ -1,4 +1,4 @@
-﻿# Specification Quality Checklist: Módulo de Medios de Pago de SIGEP-UNSCH
+# Specification Quality Checklist: Módulo de Medios de Pago de SIGEP-UNSCH
 
 **Purpose**: Validar completitud y calidad antes de planificar
 **Created**: 2026-12-05
