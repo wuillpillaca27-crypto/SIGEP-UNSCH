@@ -18,7 +18,7 @@ function fetchPago({ estado = "observado", requerido = true, crear = false } = {
   let iniciados = crear;
   global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes("/medios")) return { ok: true, json: async () => [{ modalidad: "caja_unsch", disponible: true, instrucciones: "Paga en caja" }] } as Response;
+    if (url.includes("/medios")) return { ok: true, json: async () => [{ modalidad: "caja_unsch", habilitado: true, disponible: true, instrucciones: "Paga en caja" }] } as Response;
     if (url.includes("/configuracion")) return { ok: true, json: async () => ({ requerido, monto: requerido ? "125.50" : null, nombreTramite: "Constancia", programa: "Maestría" }) } as Response;
     if (init?.method === "POST" && url.includes("/solicitudes/4/pagos")) { iniciados = true; return { ok: true, json: async () => ({ id: 10 }) } as Response; }
     if (url.endsWith("/solicitudes/4/pagos")) return { ok: true, json: async () => iniciados ? [{ ...pago, id: 10, estado: "pendiente_pago" }] : [{ ...pago, estado }] } as Response;
